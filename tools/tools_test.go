@@ -1,9 +1,8 @@
-// Package tools holds helper scripts for administrators. The tests keep them
-// consistent with the bridge scripts embedded in the provider.
+// Package tools holds tests that keep the test scripts and the guide consistent
+// with the bridge scripts.
 package tools
 
 import (
-	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,23 +12,9 @@ import (
 	"testing"
 )
 
-const roleGroupScript = "new_role_group.ps1"
-
 var (
 	cmdletRe   = regexp.MustCompile(`\b(?:Get|Set|New|Remove|Enable|Disable|Add)-[A-Z][A-Za-z]+`)
 	functionRe = regexp.MustCompile(`(?m)^\s*function\s+([A-Za-z]+-[A-Za-z]+)`)
-	listRe     = regexp.MustCompile(`(?s)\$ProviderCmdlets = @\((.*?)\n\)`)
-	rmListRe   = regexp.MustCompile(`(?s)\$RoleManagementCmdlets = @\((.*?)\n\)`)
-	rolesRe    = regexp.MustCompile(`(?s)\$ProviderRoles = @\((.*?)\n\)`)
-	// customRoleRe matches one entry of $CustomRoles: name, parent, cmdlets.
-	customRoleRe = regexp.MustCompile(`(?s)@\{ Name = "([^"]+)"; Parent = "([^"]+)"; Cmdlets = @\((.*?)\) \}`)
-	// guideRoleRe matches the role list of the authentication guide: one
-	// "- **Role**" item per role, alone on its line.
-	guideRoleRe = regexp.MustCompile(`(?m)^- \*\*([^*]+)\*\*$`)
-	quotedRe    = regexp.MustCompile(`"([^"]+)"`)
-	// rbacNounRe matches the cmdlets of the Role Management role.
-	rbacNounRe = regexp.MustCompile(`^[A-Za-z]+-(ManagementScope|ManagementRole|ManagementRoleEntry|RoleGroup|` +
-		`ManagementRoleAssignment|RoleAssignmentPolicy|ServicePrincipal)$`)
 	// Sync-BridgeRule (common.ps1) builds the rule cmdlet names from -Noun.
 	ruleNounRe = regexp.MustCompile(`Sync-BridgeRule -Noun "([A-Za-z]+)"`)
 	// Invoke-BridgePresetRule (common.ps1) does the same for the preset rules.
@@ -146,139 +131,6 @@ func bridgeCmdlets(t *testing.T) []string {
 	}
 	sort.Strings(out)
 	return out
-}
-
-func TestFindUncoveredCmdlets(t *testing.T) {
-	if _, err := exec.LookPath("pwsh"); err != nil {
-		t.Skip("pwsh not installed")
-	}
-	script := `
-$env:MSEXCHANGEONLINE_ROLEGROUP_NO_RUN = "1"
-. ./` + roleGroupScript + `
-$byCmdlet = @{
-  "Get-TransportRule" = @("Transport Rules", "Organization Management")
-  "Get-Mailbox"       = @("Mail Recipient Creation", "Retention Management")
-  "New-Mailbox"       = @("Mail Recipient Creation")
-}
-$missing = Find-UncoveredCmdlets -RolesByCmdlet $byCmdlet -Roles @("Transport Rules", "Retention Management")
-$none = Find-UncoveredCmdlets -RolesByCmdlet $byCmdlet -Roles @("Transport Rules", "Mail Recipient Creation")
-@{ missing = @($missing); none = @($none) } | ConvertTo-Json -Compress
-`
-	out, err := exec.Command("pwsh", "-NoProfile", "-NonInteractive", "-Command", script).CombinedOutput()
-	if err != nil {
-		t.Fatalf("pwsh: %v\n%s", err, out)
-	}
-	var res struct {
-		Missing []string `json:"missing"`
-		None    []string `json:"none"`
-	}
-	if err := json.Unmarshal(out, &res); err != nil {
-		t.Fatalf("output %q: %v", out, err)
-	}
-	if strings.Join(res.Missing, ",") != "New-Mailbox" || len(res.None) != 0 {
-		t.Errorf("got %+v, want only New-Mailbox uncovered, then nothing", res)
-	}
-}
-
-func TestCustomRoleNames(t *testing.T) {
-	if _, err := exec.LookPath("pwsh"); err != nil {
-		t.Skip("pwsh not installed")
-	}
-	run := func(args string) (string, error) {
-		script := `
-$env:MSEXCHANGEONLINE_ROLEGROUP_NO_RUN = "1"
-. ./` + roleGroupScript + ` ` + args + `
-($CustomRoles | ForEach-Object { "$($_.Name)=$($_.Role)" }) -join "|"
-`
-		out, err := exec.Command("pwsh", "-NoProfile", "-NonInteractive", "-Command", script).CombinedOutput()
-		return strings.TrimSpace(string(out)), err
-	}
-
-	out, err := run(`-RoleGroupName RG-TF`)
-	if err != nil || !strings.Contains(out, "Retention=RG-TF Retention") {
-		t.Errorf("default names: %v %s", err, out)
-	}
-	out, err = run(`-CustomRolePrefix CR-TF- -CustomRoleNames @{ Retention = "CR-RET" }`)
-	if err != nil || !strings.Contains(out, "Retention=CR-RET") || !strings.Contains(out, "Sharing=CR-TF-Sharing") {
-		t.Errorf("prefix and names: %v %s", err, out)
-	}
-	if out, err = run(`-CustomRoleNames @{ Retentions = "CR-RET" }`); err == nil {
-		t.Errorf("an unknown custom role name must fail: %s", out)
-	}
-	if out, err = run(`-CustomRoleNames @{ Retention = "CR-X"; Sharing = "CR-X" }`); err == nil {
-		t.Errorf("two custom roles with the same name must fail: %s", out)
-	}
-}
-
-// TestIncludeRoleManagement checks that Role Management and its cmdlets are
-// only part of the role group with -IncludeRoleManagement.
-func TestIncludeRoleManagement(t *testing.T) {
-	if _, err := exec.LookPath("pwsh"); err != nil {
-		t.Skip("pwsh not installed")
-	}
-	run := func(args string) string {
-		script := `
-$env:MSEXCHANGEONLINE_ROLEGROUP_NO_RUN = "1"
-. ./` + roleGroupScript + ` ` + args + `
-"$($ProviderRoles -contains 'Role Management') $($ProviderCmdlets -contains 'New-RoleGroup')"
-`
-		out, err := exec.Command("pwsh", "-NoProfile", "-NonInteractive", "-Command", script).CombinedOutput()
-		if err != nil {
-			t.Fatalf("pwsh: %v\n%s", err, out)
-		}
-		return strings.TrimSpace(string(out))
-	}
-	if out := run(""); out != "False False" {
-		t.Errorf("without the switch: %s, want False False", out)
-	}
-	if out := run("-IncludeRoleManagement"); out != "True True" {
-		t.Errorf("with -IncludeRoleManagement: %s, want True True", out)
-	}
-}
-
-// TestDelegatingRoles: the roles the app may hand out get a delegating
-// assignment, only with -IncludeRoleManagement (Exchange requires both to
-// derive or assign a role).
-func TestDelegatingRoles(t *testing.T) {
-	if _, err := exec.LookPath("pwsh"); err != nil {
-		t.Skip("pwsh not installed")
-	}
-	run := func(args string) (string, error) {
-		script := `
-$env:MSEXCHANGEONLINE_ROLEGROUP_NO_RUN = "1"
-. ./` + roleGroupScript + ` ` + args + `
-$DelegatingRoles -join "|"
-`
-		out, err := exec.Command("pwsh", "-NoProfile", "-NonInteractive", "-Command", script).CombinedOutput()
-		return strings.TrimSpace(string(out)), err
-	}
-	if out, err := run(`-DelegatingRoles "Mail Recipients"`); err == nil {
-		t.Errorf("-DelegatingRoles without -IncludeRoleManagement must fail: %s", out)
-	}
-	out, err := run(`-IncludeRoleManagement -DelegatingRoles "Mail Recipients","MyBaseOptions"`)
-	if err != nil || out != "Mail Recipients|MyBaseOptions" {
-		t.Errorf("with -IncludeRoleManagement: %v %s", err, out)
-	}
-}
-
-// TestDelegationTarget: Exchange refuses an Application role on a role group,
-// even as a delegation: the app's service principal gets it instead.
-func TestDelegationTarget(t *testing.T) {
-	if _, err := exec.LookPath("pwsh"); err != nil {
-		t.Skip("pwsh not installed")
-	}
-	script := `
-$env:MSEXCHANGEONLINE_ROLEGROUP_NO_RUN = "1"
-. ./` + roleGroupScript + `
-@("Mail Recipients", "MyBaseOptions", "Application Mail.Send", "Exchange Application") | ForEach-Object { Get-DelegationTarget $_ }
-`
-	out, err := exec.Command("pwsh", "-NoProfile", "-NonInteractive", "-Command", script).CombinedOutput()
-	if err != nil {
-		t.Fatalf("pwsh: %v\n%s", err, out)
-	}
-	if got := strings.Join(strings.Fields(string(out)), ","); got != "SecurityGroup,SecurityGroup,App,App" {
-		t.Errorf("got %s", got)
-	}
 }
 
 // cmdletsFile lists the cmdlets of the bridge scripts, one per line, sorted.
