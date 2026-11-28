@@ -31,7 +31,7 @@ resource "msexchangeonline_admin_audit_log_config" "this" {
 
 ## Permissions
 
-The provider's app registration needs the `Get-AdminAuditLogConfig` and `Set-AdminAuditLogConfig` cmdlets of the **Audit Logs** Exchange management role. The role group created by [`tools/new_role_group.ps1`](https://github.com/workplace-as-code/terraform-provider-msexchangeonline/blob/main/tools/new_role_group.ps1) grants them through a custom role that holds only these cmdlets: the built-in role can also search the whole audit log and exclude mailboxes from it. See the [Authentication guide](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/guides/authentication).
+The provider's app registration needs the `Get-AdminAuditLogConfig` and `Set-AdminAuditLogConfig` cmdlets of the **Audit Logs** Exchange management role. They are granted through a custom role that holds only these cmdlets: the built-in role can also search the whole audit log and exclude mailboxes from it. See the [Authentication guide](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/guides/authentication).
 
 ## Microsoft documentation
 

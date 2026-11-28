@@ -45,7 +45,7 @@ Choose one option.
 
 **Option A — Least-privilege role group (recommended)**
 
-A role group that holds only the management roles that contain the cmdlets the provider runs. Unlike Exchange Administrator, it cannot create, delete or change mailboxes and other recipients. The tables of Roles and cmdlets list what the provider needs, Create the role group shows the commands. Each resource page names the role it needs.
+A role group that holds only the management roles that contain the cmdlets the provider runs. Unlike Exchange Administrator, it cannot create, delete or change mailboxes and other recipients. The tables of Roles and cmdlets list what the provider needs. Create the role group shows the commands. Each resource page names the role it needs.
 
 ### Roles and cmdlets
 
@@ -94,9 +94,10 @@ Connect to Exchange Online PowerShell as an administrator who can manage roles (
 ```powershell
 Connect-ExchangeOnline
 
+$parent = "Audit Logs"
 $role = "terraform-msexchangeonline Audit Log"
 $keep = "Get-AdminAuditLogConfig", "Set-AdminAuditLogConfig"
-New-ManagementRole -Name $role -Parent "Audit Logs"
+New-ManagementRole -Name $role -Parent $parent
 $remove = @(Get-ManagementRoleEntry "$role\*" | ForEach-Object { [string]$_.Name } |
     Where-Object { $keep -notcontains $_ })
 foreach ($cmdlet in $remove) {
@@ -196,9 +197,9 @@ A read app cannot plan `msexchangeonline_cross_tenant_partner`: Microsoft Graph 
 
 ### Read-only app
 
-**View-Only Organization Management** reads what the provider reads, except the following. The Exchange RBAC resources have their own requirements: see **Role Management** in step 2.
+**View-Only Organization Management** (the **View-Only Configuration** and **View-Only Recipients** roles) reads what the provider reads, except the following. The Exchange RBAC resources have their own requirements: see **Role Management** in step 2.
 
-- `email_address_policy`, `address_list`, `global_address_list` and `offline_address_book`: the built-in role that holds `Get-EmailAddressPolicy` (**E-Mail Address Policies**) or `Get-AddressList`, `Get-GlobalAddressList` and `Get-OfflineAddressBook` (**Address Lists**) also changes them. Give the read app a custom role that keeps only the `Get-` cmdlet: create it as in step 2, with `$parent = "E-Mail Address Policies"` and `$keep = "Get-EmailAddressPolicy"`, and put it in a role group of the read app.
+- `email_address_policy`, `address_list`, `global_address_list` and `offline_address_book`: the built-in role that holds `Get-EmailAddressPolicy` (**E-Mail Address Policies**) or `Get-AddressList`, `Get-GlobalAddressList` and `Get-OfflineAddressBook` (**Address Lists**) also changes them. Give the read app a custom role that keeps only the `Get-` cmdlets: create it as in step 2, and put it in a role group of the read app. For `email_address_policy` it is `$parent = "E-Mail Address Policies"` with `$keep = "Get-EmailAddressPolicy"` (tested on a tenant). For the address lists it is `$parent = "Address Lists"` with `$keep = "Get-AddressList", "Get-GlobalAddressList", "Get-OfflineAddressBook"` (not tested on a tenant).
 - `outbound_spam_filter_policy`: **View-Only Configuration** holds `Get-HostedOutboundSpamFilterPolicy` without `-Identity`, which the provider always passes. The Microsoft Entra role **Security Reader** gives the read access.
 - `anti_phish_policy` needs nothing more: `Get-AntiPhishPolicy` and `Get-AntiPhishRule` are in **View-Only Configuration**.
 

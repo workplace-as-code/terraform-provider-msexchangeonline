@@ -38,7 +38,7 @@ output "hybrid_discovery_endpoint" {
 
 ## Permissions
 
-The provider's app registration needs the `Get-IntraOrganizationConnector` cmdlet, which the role group created by [`tools/new_role_group.ps1`](https://github.com/workplace-as-code/terraform-provider-msexchangeonline/blob/main/tools/new_role_group.ps1) includes. See the [Authentication guide](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/guides/authentication).
+The provider's app registration needs the `Get-IntraOrganizationConnector` cmdlet. See the [Authentication guide](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/guides/authentication).
 
 ## Microsoft documentation
 

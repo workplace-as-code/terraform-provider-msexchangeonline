@@ -167,3 +167,46 @@ func TestDocsListEveryResource(t *testing.T) {
 		}
 	}
 }
+
+var boldName = regexp.MustCompile(`\*\*([^*]+)\*\*`)
+
+// TestPermissionsNamesDocumentedRoles keeps the Permissions section of each
+// resource and data source page in step with the authentication guide, which
+// is the reference of the rights the provider needs: a role named on a page
+// (a typo, a renamed role) must be named in the guide too. No page sends the
+// reader to the role group script, which is not part of the repository.
+func TestPermissionsNamesDocumentedRoles(t *testing.T) {
+	data, err := os.ReadFile("../../templates/guides/authentication.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	guide := string(data)
+	var pages []string
+	for _, kind := range []string{"resources", "data-sources"} {
+		found, err := filepath.Glob("../../templates/" + kind + "/*.md.tmpl")
+		if err != nil || len(found) == 0 {
+			t.Fatalf("no template in templates/%s: %v", kind, err)
+		}
+		pages = append(pages, found...)
+	}
+	for _, page := range pages {
+		data, err := os.ReadFile(page)
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(data)
+		name := strings.TrimPrefix(page, "../../")
+		if strings.Contains(text, "new_role_group") {
+			t.Errorf("%s: names the role group script: link the authentication guide instead", name)
+		}
+		// cross_tenant_partner needs a Microsoft Entra role, not an Exchange role.
+		if !strings.Contains(text, "\n## Permissions\n") || filepath.Base(page) == "cross_tenant_partner.md.tmpl" {
+			continue
+		}
+		for _, m := range boldName.FindAllStringSubmatch(section(t, text, "Permissions"), -1) {
+			if !strings.Contains(guide, "**"+m[1]+"**") {
+				t.Errorf("%s: role %q is not in templates/guides/authentication.md", name, m[1])
+			}
+		}
+	}
+}

@@ -61,7 +61,7 @@ resource "msexchangeonline_outbound_spam_filter_policy" "strict" {
 
 ## Permissions
 
-The provider's app registration needs the **Transport Hygiene** Exchange management role. The role group created by [`tools/new_role_group.ps1`](https://github.com/workplace-as-code/terraform-provider-msexchangeonline/blob/main/tools/new_role_group.ps1) includes it. See the [Authentication guide](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/guides/authentication).
+The provider's app registration needs the **Transport Hygiene** Exchange management role. See the [Authentication guide](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/guides/authentication). To only read the policy, **View-Only Configuration** is not enough: it holds `Get-HostedOutboundSpamFilterPolicy` without `-Identity`, which the provider always passes. The Microsoft Entra role **Security Reader** gives the read access. The Read-only app section of the guide gives the details.
 
 ## Microsoft documentation
 

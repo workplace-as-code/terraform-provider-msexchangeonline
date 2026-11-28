@@ -17,7 +17,7 @@ description: |-
 
 ## Permissions
 
-The provider's app registration needs the **E-Mail Address Policies** Exchange management role. The role group created by [`tools/new_role_group.ps1`](https://github.com/workplace-as-code/terraform-provider-msexchangeonline/blob/main/tools/new_role_group.ps1) includes it. See the [Authentication guide](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/guides/authentication).
+The provider's app registration needs the **E-Mail Address Policies** Exchange management role. See the [Authentication guide](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/guides/authentication). Only the **E-Mail Address Policies** role holds `Get-EmailAddressPolicy`, and it also changes policies: a read-only app needs a custom role that keeps only that cmdlet. The Read-only app section of the guide gives the details.
 
 ## Microsoft documentation
 
