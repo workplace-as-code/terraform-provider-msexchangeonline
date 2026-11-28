@@ -388,10 +388,40 @@ $env:MSEXCHANGEONLINE_ROLEGROUP_NO_RUN = "1"
 	}
 }
 
-// TestPreflightReadsTheRoleGroupLists: test/preflight.ps1 checks on the
-// tenant, before the integration tests, every cmdlet of the two lists of the
-// role group script.
-func TestPreflightReadsTheRoleGroupLists(t *testing.T) {
+// cmdletsFile lists the cmdlets of the bridge scripts, one per line, sorted.
+// test/preflight.ps1 reads it; TestCmdletListFile keeps it in step with the
+// scripts.
+const (
+	cmdletsFile       = "../test/cmdlets.txt"
+	updateCmdletsEnv  = "UPDATE_CMDLETS"
+	regenerateCmdlets = updateCmdletsEnv + "=1 go test ./tools -run TestCmdletListFile"
+)
+
+// TestCmdletListFile: test/cmdlets.txt holds exactly the cmdlets the bridge
+// scripts run. Run the command of the failure message to regenerate it.
+func TestCmdletListFile(t *testing.T) {
+	want := strings.Join(bridgeCmdlets(t), "\n") + "\n"
+	if os.Getenv(updateCmdletsEnv) != "" {
+		if err := os.WriteFile(cmdletsFile, []byte(want), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	data, err := os.ReadFile(cmdletsFile)
+	if err != nil {
+		t.Fatalf("%v: run %s", err, regenerateCmdlets)
+	}
+	got := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+	wantLines := strings.Split(strings.TrimSuffix(want, "\n"), "\n")
+	if strings.Join(got, "\n") != strings.Join(wantLines, "\n") {
+		t.Errorf("%s is out of date with the bridge scripts: run %s\nfile:   %v\nbridge: %v",
+			cmdletsFile, regenerateCmdlets, got, wantLines)
+	}
+}
+
+// TestPreflightReadsTheCmdletList: test/preflight.ps1 checks on the tenant,
+// before the integration tests, every cmdlet of test/cmdlets.txt.
+func TestPreflightReadsTheCmdletList(t *testing.T) {
 	if _, err := exec.LookPath("pwsh"); err != nil {
 		t.Skip("pwsh is not installed")
 	}
@@ -401,27 +431,21 @@ func TestPreflightReadsTheRoleGroupLists(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
-	data, err := os.ReadFile(roleGroupScript)
+	data, err := os.ReadFile(cmdletsFile)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := map[string]bool{}
-	for _, re := range []*regexp.Regexp{listRe, rmListRe} {
-		block := re.FindStringSubmatch(string(data))
-		if block == nil {
-			t.Fatalf("%s: no match for %s", roleGroupScript, re)
-		}
-		for _, m := range quotedRe.FindAllStringSubmatch(block[1], -1) {
-			want[m[1]] = true
-		}
+	for _, c := range strings.Fields(string(data)) {
+		want[c] = true
 	}
 	got := strings.Fields(string(out))
 	if len(got) != len(want) {
-		t.Errorf("preflight lists %d cmdlets, the role group script %d", len(got), len(want))
+		t.Errorf("preflight lists %d cmdlets, %s %d", len(got), cmdletsFile, len(want))
 	}
 	for _, c := range got {
 		if !want[c] {
-			t.Errorf("preflight lists %s, which is in no list of the role group script", c)
+			t.Errorf("preflight lists %s, which is not in %s", c, cmdletsFile)
 		}
 	}
 }

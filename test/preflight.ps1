@@ -4,7 +4,7 @@
     of the bridge scripts.
 
 .DESCRIPTION
-    Reads the cmdlets of the provider from tools/new_role_group.ps1, which
+    Reads the cmdlets of the provider from test/cmdlets.txt, which
     tools/tools_test.go keeps in step with the bridge scripts, connects with
     the credentials of test/run.sh and runs Get-Command on each of them.
 
@@ -25,20 +25,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 
-# The cmdlet lists of the role group script, read without running it: the
-# first assignment of each list is the literal one.
-$ast = [System.Management.Automation.Language.Parser]::ParseFile("$root/tools/new_role_group.ps1", [ref]$null, [ref]$null)
-$lists = @{}
-$assignments = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] }, $false)
-foreach ($a in $assignments) {
-    $name = "$($a.Left)".TrimStart('$')
-    if ($name -notin "ProviderCmdlets", "RoleManagementCmdlets" -or $lists.ContainsKey($name)) { continue }
-    $lists[$name] = @($a.Right.Expression.SafeGetValue())
-}
-foreach ($name in "ProviderCmdlets", "RoleManagementCmdlets") {
-    if (-not $lists.ContainsKey($name)) { throw "tools/new_role_group.ps1 has no `$$name list" }
-}
-$cmdlets = @(@($lists.ProviderCmdlets) + @($lists.RoleManagementCmdlets) | Sort-Object -Unique)
+# The cmdlets of the bridge scripts, one per line.
+$cmdlets = @(Get-Content "$PSScriptRoot/cmdlets.txt" | Where-Object { $_ })
 if ($env:PREFLIGHT_LIST_ONLY) { $cmdlets; return }
 
 # The cmdlets of the optional tests: missing ones only fail the run when the
