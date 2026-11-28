@@ -41,7 +41,7 @@ resource "msexchangeonline_offline_address_book" "contoso" {
 
 ## Permissions
 
-The provider's app registration needs the offline address book cmdlets of the **Address Lists** Exchange management role, which the role group created by [`tools/new_role_group.ps1`](https://github.com/workplace-as-code/terraform-provider-msexchangeonline/blob/main/tools/new_role_group.ps1) includes. Exchange Online does not give this role to Organization Management by default. See the [Authentication guide](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/guides/authentication).
+The provider's app registration needs the offline address book cmdlets of the **Address Lists** Exchange management role. Exchange Online does not give this role to Organization Management by default. See the [Authentication guide](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/guides/authentication). Only the **Address Lists** role holds `Get-OfflineAddressBook`, and it also changes address lists: a read-only app needs a custom role that keeps only the `Get-` cmdlets. The Read-only app section of the guide gives the details.
 
 ## Microsoft documentation
 

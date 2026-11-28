@@ -97,7 +97,7 @@ Most resources also exist as a data source, to read an object without managing i
 ### Requirements
 - Terraform >= 1.5
 - PowerShell 7+ (`pwsh`) with the ExchangeOnlineManagement v3 module (3.1.0 or later for OIDC)
-- An Entra ID app registration with the `Exchange.ManageAsApp` permission. [`tools/new_role_group.ps1`](tools/new_role_group.ps1) grants it only the Exchange roles the provider needs (see the [Authentication guide](docs/guides/authentication.md))
+- An Entra ID app registration with the `Exchange.ManageAsApp` permission and the Exchange roles the provider needs (see the [Authentication guide](docs/guides/authentication.md))
 - A way to authenticate as that app: a certificate (`.pfx` file, base64 content or Windows certificate store), or OIDC from GitHub Actions or another platform with a public OIDC issuer, with no stored secret. On an Azure VM or an Azure Arc-enabled server, a managed identity replaces the app registration
 - For `msexchangeonline_cross_tenant_partner` only: the Microsoft Graph permission `Policy.ReadWrite.CrossTenantCapability` and the Microsoft Entra role Exchange Administrator
 

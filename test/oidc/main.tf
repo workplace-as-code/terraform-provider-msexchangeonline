@@ -17,6 +17,23 @@ data "msexchangeonline_organization_config" "this" {}
 
 data "msexchangeonline_accepted_domains" "all" {}
 
+# A read must not need New-AntiPhishPolicy, which a read-only app does not hold.
+data "msexchangeonline_anti_phish_policy" "default" {
+  name = "Office365 AntiPhish Default"
+}
+
+# Get-HostedOutboundSpamFilterPolicy has no -Identity in View-Only Configuration:
+# the read app holds the Microsoft Entra role Security Reader for this read.
+data "msexchangeonline_outbound_spam_filter_policy" "default" {
+  name = "Default"
+}
+
+# Get-EmailAddressPolicy is only in the E-Mail Address Policies role, which also
+# writes: the read app holds a custom role that keeps only that cmdlet.
+data "msexchangeonline_email_address_policy" "default" {
+  name = "Default Policy"
+}
+
 output "accepted_domain_count" {
   value = length(data.msexchangeonline_accepted_domains.all.domains)
 }

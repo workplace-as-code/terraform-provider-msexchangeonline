@@ -100,7 +100,7 @@ The steps to create the app registration and the role group are in the [Authenti
 
 1. **Admin consent** is granted for `Exchange.ManageAsApp` (**API permissions**, status column). A managed identity has no API permissions page: check **Enterprise applications → the identity → Permissions**.
 2. The app or managed identity is a member of the provider's role group, or has the Exchange Administrator role. Exchange can take several hours to apply a new assignment.
-3. After upgrading the provider, run `tools/new_role_group.ps1` again: new resources can need roles the group does not have yet.
+3. After upgrading the provider, compare the roles of the group with the tables of Roles and cmdlets in step 2 of the [Authentication guide](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/guides/authentication): new resources can need roles the group does not have yet.
 4. `terraform apply` does not use the read-only app: an app with View-Only Organization Management can plan, but not change the organization.
 
 **Safe Links or Safe Attachments cmdlets are not recognized.** They only exist in tenants licensed for Microsoft Defender for Office 365 (Plan 1 or 2): the provider adds this advice to the error. The license each resource needs is listed in the [Resources and Availability guide](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/guides/availability).

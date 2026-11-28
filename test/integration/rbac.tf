@@ -1,6 +1,6 @@
-# Exchange RBAC delegation. The app needs the Role Management role
-# (tools/new_role_group.ps1 -IncludeRoleManagement): test/run.sh sets test_rbac
-# when EXCHANGE_TEST_RBAC is set.
+# Exchange RBAC delegation. The app needs the Role Management role, as the
+# Authentication guide describes: test/run.sh sets test_rbac when
+# EXCHANGE_TEST_RBAC is set.
 
 variable "test_rbac" {
   description = "Set by test/run.sh to test the Exchange RBAC resources."
