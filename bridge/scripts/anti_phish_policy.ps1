@@ -45,8 +45,6 @@ $ErrorActionPreference = "Stop"
 
 $policySplat = ConvertTo-BridgeSplat $PSBoundParameters -Int PhishThresholdLevel -String AuthenticationFailAction, MailboxIntelligenceProtectionAction `
     -Bool EnableSpoofIntelligence, EnableMailboxIntelligence, EnableMailboxIntelligenceProtection, EnableOrganizationDomainsProtection, EnableUnauthenticatedSender, EnableViaTag, EnableFirstContactSafetyTips
-# Some settings only exist with Microsoft Defender for Office 365.
-Assert-BridgeParameters -Splat $policySplat -Cmdlet New-AntiPhishPolicy
 
 $ruleEnabled = if ($PSBoundParameters.ContainsKey("Enabled")) { $Enabled -eq "true" } else { $null }
 
@@ -129,6 +127,9 @@ switch ($Action) {
     }
 
     "Create" {
+        # Some settings only exist with Microsoft Defender for Office 365.
+        Assert-BridgeParameters -Splat $policySplat -Cmdlet New-AntiPhishPolicy
+
         # 1. Create the policy (settings)
         New-AntiPhishPolicy -Name $Name @policySplat | Out-Null
 
@@ -154,6 +155,9 @@ switch ($Action) {
     }
 
     "Update" {
+        # Some settings only exist with Microsoft Defender for Office 365.
+        Assert-BridgeParameters -Splat $policySplat -Cmdlet New-AntiPhishPolicy
+
         # 1. Update policy settings
         if ($policySplat.Count -gt 0) { Set-AntiPhishPolicy -Identity $Identity @policySplat }
 
