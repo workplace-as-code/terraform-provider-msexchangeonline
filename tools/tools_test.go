@@ -266,7 +266,7 @@ rm -f "$store"
 
 const (
 	guideFile    = "../templates/guides/authentication.md"
-	guideSection = "### Roles and cmdlets"
+	guideSection = "#### Roles and cmdlets"
 )
 
 var (
@@ -274,7 +274,7 @@ var (
 	// Verb-Noun, or *-Noun for every verb the provider runs on that noun.
 	guideTokenRe = regexp.MustCompile("`((?:\\*|[A-Za-z]+)-[A-Za-z]+)`")
 	// guideNextHeadingRe ends the section of the guide.
-	guideNextHeadingRe = regexp.MustCompile(`(?m)^#{1,3} `)
+	guideNextHeadingRe = regexp.MustCompile(`(?m)^#{1,4} `)
 )
 
 // customRoleMayOverlap lists the custom roles whose cmdlets a built-in role of the
