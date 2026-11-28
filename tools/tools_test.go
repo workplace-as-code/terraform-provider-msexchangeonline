@@ -148,45 +148,6 @@ func bridgeCmdlets(t *testing.T) []string {
 	return out
 }
 
-func TestRoleGroupScriptListsEveryBridgeCmdlet(t *testing.T) {
-	data, err := os.ReadFile(roleGroupScript)
-	if err != nil {
-		t.Fatal(err)
-	}
-	block := listRe.FindStringSubmatch(string(data))
-	if block == nil {
-		t.Fatal("$ProviderCmdlets list not found")
-	}
-	rmBlock := rmListRe.FindStringSubmatch(string(data))
-	if rmBlock == nil {
-		t.Fatal("$RoleManagementCmdlets list not found")
-	}
-	// The Role Management cmdlets are only granted with -IncludeRoleManagement:
-	// together, the two lists hold every cmdlet of the bridge, once.
-	var listed []string
-	seen := map[string]bool{}
-	for _, b := range []string{block[1], rmBlock[1]} {
-		for _, m := range quotedRe.FindAllStringSubmatch(b, -1) {
-			if seen[m[1]] {
-				t.Errorf("%s is listed twice", m[1])
-			}
-			seen[m[1]] = true
-			listed = append(listed, m[1])
-		}
-	}
-	sort.Strings(listed)
-	for _, m := range quotedRe.FindAllStringSubmatch(rmBlock[1], -1) {
-		if !rbacNounRe.MatchString(m[1]) {
-			t.Errorf("%s is not a Role Management cmdlet", m[1])
-		}
-	}
-
-	want := bridgeCmdlets(t)
-	if strings.Join(listed, ",") != strings.Join(want, ",") {
-		t.Errorf("$ProviderCmdlets in %s is out of date.\nlisted: %v\nbridge: %v", roleGroupScript, listed, want)
-	}
-}
-
 func TestFindUncoveredCmdlets(t *testing.T) {
 	if _, err := exec.LookPath("pwsh"); err != nil {
 		t.Skip("pwsh not installed")
@@ -246,74 +207,6 @@ $env:MSEXCHANGEONLINE_ROLEGROUP_NO_RUN = "1"
 	}
 	if out, err = run(`-CustomRoleNames @{ Retention = "CR-X"; Sharing = "CR-X" }`); err == nil {
 		t.Errorf("two custom roles with the same name must fail: %s", out)
-	}
-}
-
-// TestGuideListsTheProviderRoles keeps the role list of the authentication
-// guide in line with $ProviderRoles, so that the docs say exactly what the
-// role group grants.
-func TestGuideListsTheProviderRoles(t *testing.T) {
-	script, err := os.ReadFile(roleGroupScript)
-	if err != nil {
-		t.Fatal(err)
-	}
-	block := rolesRe.FindStringSubmatch(string(script))
-	if block == nil {
-		t.Fatal("$ProviderRoles list not found")
-	}
-	var roles []string
-	for _, m := range quotedRe.FindAllStringSubmatch(block[1], -1) {
-		roles = append(roles, m[1])
-	}
-	guide, err := os.ReadFile(filepath.Join("..", "templates", "guides", "authentication.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var documented []string
-	for _, m := range guideRoleRe.FindAllStringSubmatch(string(guide), -1) {
-		documented = append(documented, m[1])
-	}
-	if strings.Join(documented, ",") != strings.Join(roles, ",") {
-		t.Errorf("the authentication guide lists %v, the script grants %v", documented, roles)
-	}
-}
-
-// TestCustomRolesKeepTheBridgeCmdlets checks each custom role of $CustomRoles:
-// for every noun of its list that the bridge runs, the role keeps exactly the
-// cmdlets the bridge runs on that noun. A new cmdlet in a script cannot be
-// forgotten, and the role never keeps more than needed. Nouns the bridge does
-// not run yet are skipped: the roles of a release are granted before its
-// resources are written, because roles take hours to reach the app.
-func TestCustomRolesKeepTheBridgeCmdlets(t *testing.T) {
-	script, err := os.ReadFile(roleGroupScript)
-	if err != nil {
-		t.Fatal(err)
-	}
-	roles := customRoleRe.FindAllStringSubmatch(string(script), -1)
-	if len(roles) == 0 {
-		t.Fatal("$CustomRoles entries not found")
-	}
-	bridgeByNoun := map[string][]string{}
-	for _, c := range bridgeCmdlets(t) {
-		noun := c[strings.Index(c, "-")+1:]
-		bridgeByNoun[noun] = append(bridgeByNoun[noun], c)
-	}
-	for _, role := range roles {
-		keptByNoun := map[string][]string{}
-		for _, m := range quotedRe.FindAllStringSubmatch(role[3], -1) {
-			noun := m[1][strings.Index(m[1], "-")+1:]
-			keptByNoun[noun] = append(keptByNoun[noun], m[1])
-		}
-		for noun, kept := range keptByNoun {
-			want, ok := bridgeByNoun[noun]
-			if !ok {
-				continue
-			}
-			sort.Strings(kept)
-			if strings.Join(kept, ",") != strings.Join(want, ",") {
-				t.Errorf("custom role %q keeps %v, the bridge runs %v", role[1], kept, want)
-			}
-		}
 	}
 }
 
@@ -519,24 +412,163 @@ rm -f "$store"
 	}
 }
 
-// TestMailTipsRoleIsCustom: the built-in Mail Tips role, the only one granting
-// MailTipsAllTipsEnabled, also manages availability address spaces and
-// organization relationships. The role group gets a child that keeps only the
-// organization configuration cmdlets.
-func TestMailTipsRoleIsCustom(t *testing.T) {
-	script, err := os.ReadFile(roleGroupScript)
+const (
+	guideFile    = "../templates/guides/authentication.md"
+	guideSection = "### Roles and cmdlets"
+)
+
+var (
+	// guideTokenRe matches a cmdlet in the last cell of a row of the guide: a full
+	// Verb-Noun, or *-Noun for every verb the provider runs on that noun.
+	guideTokenRe = regexp.MustCompile("`((?:\\*|[A-Za-z]+)-[A-Za-z]+)`")
+	// guideNextHeadingRe ends the section of the guide.
+	guideNextHeadingRe = regexp.MustCompile(`(?m)^#{1,3} `)
+)
+
+// customRoleMayOverlap lists the custom roles whose cmdlets a built-in role of the
+// guide holds too. Mail Tips: the built-in Organization Configuration role has
+// Get- and Set-OrganizationConfig but not the MailTipsAllTipsEnabled parameter,
+// which only a role derived from Mail Tips has.
+var customRoleMayOverlap = map[string]bool{"terraform-msexchangeonline Mail Tips": true}
+
+// guideRow is one row of a table of the "Roles and cmdlets" section.
+type guideRow struct {
+	name    string   // first cell, without markup
+	custom  bool     // a custom role (name in backticks) rather than a built-in role (bold)
+	tokens  []string // cmdlets of the last cell
+	rawCell string
+}
+
+// guideRows reads the tables of the "Roles and cmdlets" section of the guide.
+func guideRows(t *testing.T) []guideRow {
+	t.Helper()
+	data, err := os.ReadFile(guideFile)
 	if err != nil {
 		t.Fatal(err)
 	}
-	custom := regexp.MustCompile(`(?s)@\{ Name = "Mail Tips"; Parent = "Mail Tips"; Cmdlets = @\(\s*"Get-OrganizationConfig",\s*"Set-OrganizationConfig"\s*\) \}`)
-	if !custom.Match(script) {
-		t.Error("$CustomRoles must hold a Mail Tips role that keeps the organization configuration cmdlets only")
+	text := string(data)
+	start := strings.Index(text, "\n"+guideSection+"\n")
+	if start < 0 {
+		t.Fatalf("section %q not found in %s", guideSection, guideFile)
 	}
-	guide, err := os.ReadFile(filepath.Join("..", "templates", "guides", "authentication.md"))
-	if err != nil {
-		t.Fatal(err)
+	text = text[start+len(guideSection)+2:]
+	if loc := guideNextHeadingRe.FindStringIndex(text); loc != nil {
+		text = text[:loc[0]]
 	}
-	if !strings.Contains(string(guide), "| `terraform-msexchangeonline Mail Tips` | **Mail Tips** |") {
-		t.Error("the authentication guide must list the Mail Tips custom role")
+	var rows []guideRow
+	for _, line := range strings.Split(text, "\n") {
+		if !strings.HasPrefix(line, "|") {
+			continue
+		}
+		cells := strings.Split(strings.Trim(line, "| "), " | ")
+		first := strings.TrimSpace(cells[0])
+		row := guideRow{rawCell: cells[len(cells)-1]}
+		switch {
+		case first == "**Role**":
+			continue // header row of the built-in roles tables
+		case strings.HasPrefix(first, "**"):
+			row.name = strings.Trim(first, "*")
+		case strings.HasPrefix(first, "`"):
+			row.name, row.custom = strings.Trim(first, "`"), true
+		default:
+			continue // header row of the custom roles table and separator rows
+		}
+		for _, m := range guideTokenRe.FindAllStringSubmatch(row.rawCell, -1) {
+			row.tokens = append(row.tokens, m[1])
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+// TestGuideCoversEveryBridgeCmdlet: the tables of the authentication guide are the
+// reference of the rights the provider needs. Each cmdlet the bridge scripts run is
+// held by one built-in role (or by a custom role), a table never names a cmdlet the
+// bridge no longer runs, and a custom role keeps exactly the cmdlets the bridge runs
+// on its nouns, nothing more.
+func TestGuideCoversEveryBridgeCmdlet(t *testing.T) {
+	rows := guideRows(t)
+	if len(rows) == 0 {
+		t.Fatalf("no table row found in the section %q of %s", guideSection, guideFile)
+	}
+	bridge := bridgeCmdlets(t)
+	noun := func(c string) string { return c[strings.Index(c, "-")+1:] }
+	// covers lists the cmdlets of the bridge that a token stands for.
+	covers := func(token string) []string {
+		var out []string
+		for _, c := range bridge {
+			if c == token || (strings.HasPrefix(token, "*-") && noun(c) == noun(token)) {
+				out = append(out, c)
+			}
+		}
+		return out
+	}
+
+	holders := map[string][]string{} // bridge cmdlet -> built-in roles holding it
+	customHolders := map[string][]string{}
+	var stale []string
+	for _, row := range rows {
+		if len(row.tokens) == 0 {
+			t.Errorf("%q has no cmdlet in its last cell: %s", row.name, row.rawCell)
+		}
+		for _, token := range row.tokens {
+			cmdlets := covers(token)
+			if len(cmdlets) == 0 {
+				stale = append(stale, row.name+": "+token)
+			}
+			for _, c := range cmdlets {
+				if row.custom {
+					customHolders[c] = append(customHolders[c], row.name)
+				} else {
+					holders[c] = append(holders[c], row.name)
+				}
+			}
+		}
+		if !row.custom {
+			continue
+		}
+		// A custom role keeps every verb the bridge runs on a noun it lists, and
+		// only those: a token for a verb the bridge does not run is stale (above).
+		kept := map[string]bool{}
+		for _, token := range row.tokens {
+			kept[token] = true
+		}
+		for _, token := range row.tokens {
+			if strings.HasPrefix(token, "*-") {
+				continue
+			}
+			for _, c := range bridge {
+				if noun(c) == noun(token) && !kept[c] {
+					kept[c] = true // report it once
+					t.Errorf("custom role %q keeps %s but not %s, which the bridge runs", row.name, token, c)
+				}
+			}
+		}
+	}
+
+	var uncovered []string
+	for _, c := range bridge {
+		switch {
+		case len(holders[c])+len(customHolders[c]) == 0:
+			uncovered = append(uncovered, c)
+		case len(holders[c]) > 1:
+			t.Errorf("%s is held by several built-in roles of the guide: %v", c, holders[c])
+		case len(holders[c]) == 1 && len(customHolders[c]) > 0:
+			for _, name := range customHolders[c] {
+				if !customRoleMayOverlap[name] {
+					t.Errorf("%s is held by the built-in role %q and by the custom role %q", c, holders[c][0], name)
+				}
+			}
+		case len(customHolders[c]) > 1:
+			t.Errorf("%s is kept by several custom roles of the guide: %v", c, customHolders[c])
+		}
+	}
+	if len(uncovered) > 0 {
+		t.Errorf("no role of the guide holds these cmdlets the bridge runs (add them to %q in %s):\n%s",
+			guideSection, guideFile, strings.Join(uncovered, "\n"))
+	}
+	if len(stale) > 0 {
+		sort.Strings(stale)
+		t.Errorf("the guide names cmdlets the bridge does not run (stale or mistyped):\n%s", strings.Join(stale, "\n"))
 	}
 }

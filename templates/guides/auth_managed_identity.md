@@ -43,7 +43,7 @@ You need two values of the identity, shown in **Entra admin center → Enterpris
 
 | Value | Where it is used |
 |---|---|
-| **Application ID** (the client ID) | `client_id` of the provider, for a user-assigned identity; `-AppId` of the Exchange role group script |
+| **Application ID** (the client ID) | `client_id` of the provider, for a user-assigned identity; `-AppId` of `New-ServicePrincipal` |
 | **Object ID** (of the service principal) | Granting `Exchange.ManageAsApp` and the Entra or Exchange roles |
 
 ### System-assigned Identity of an Azure VM
@@ -127,7 +127,7 @@ az rest --method POST \
 
 Follow step 2 of the [Authentication guide](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/guides/authentication) with the identity's values:
 
-- **Least-privilege role group (recommended)**: run `tools/new_role_group.ps1` with `-AppId` set to the identity's client ID and `-ServicePrincipalObjectId` set to its Object ID.
+- **Least-privilege role group (recommended)**: create the role group as step 2 shows, with `-AppId` set to the identity's client ID and `-ObjectId` set to its Object ID in `New-ServicePrincipal`.
 - **Exchange Administrator**: in **Roles & admins → Exchange Administrator → Add assignments**, search for the identity by name (the VM, the server, or the user-assigned identity). With the Azure CLI (`29232cdf-9323-42fd-ade2-1d097af3e4de` is the Exchange Administrator role in every tenant):
 
   ```bash

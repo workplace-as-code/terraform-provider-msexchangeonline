@@ -45,64 +45,85 @@ Choose one option.
 
 **Option A — Least-privilege role group (recommended)**
 
-[`tools/new_role_group.ps1`](https://github.com/workplace-as-code/terraform-provider-msexchangeonline/blob/main/tools/new_role_group.ps1) creates a role group with only the management roles that contain the cmdlets the provider runs, and adds the app to it. Unlike Exchange Administrator, the group cannot create, delete or change mailboxes and other recipients. Its roles:
+A role group that holds only the management roles that contain the cmdlets the provider runs. Unlike Exchange Administrator, it cannot create, delete or change mailboxes and other recipients. The tables of Roles and cmdlets list what the provider needs, Create the role group shows the commands. Each resource page names the role it needs.
 
-- **Address Lists**
-- **E-Mail Address Policies**
-- **Information Rights Management**
-- **Journaling**
-- **Organization Configuration**
-- **Organization Transport Settings**
-- **Recipient Policies**
-- **Remote and Accepted Domains**
-- **Transport Hygiene**
-- **Transport Rules**
+### Roles and cmdlets
 
-When a built-in role grants much more than the provider needs, the script creates a custom role from it that keeps only the provider's cmdlets:
+`*-Noun` stands for every verb the provider runs on that noun (`Get-`, `New-`, `Set-`, `Remove-`, and `Enable-` and `Disable-` for rules). A full name stands for that cmdlet only.
 
-| Custom role | From | Keeps | The built-in role can also |
+| **Role** | cmdlets |
+|---|---|
+| **Address Lists** | `*-AddressBookPolicy`, `*-AddressList`, `*-GlobalAddressList`, `*-OfflineAddressBook` |
+| **E-Mail Address Policies** | `*-EmailAddressPolicy` |
+| **Information Rights Management** | `*-IRMConfiguration` |
+| **Journaling** | `*-JournalRule`, `Get-Recipient` |
+| **Organization Configuration** | `*-ApplicationAccessPolicy`, `*-ExternalInOutlook`, `*-OrganizationConfig` |
+| **Organization Transport Settings** | `*-IntraOrganizationConnector`, `*-TransportConfig` |
+| **Recipient Policies** | `*-MobileDeviceMailboxPolicy`, `*-OwaMailboxPolicy` |
+| **Remote and Accepted Domains** | `*-AcceptedDomain`, `*-InboundConnector`, `*-OnPremisesOrganization`, `*-OutboundConnector`, `*-RemoteDomain` |
+| **Transport Hygiene** | `*-ATPProtectionPolicyRule`, `*-AntiPhishPolicy`, `*-AntiPhishRule`, `*-DkimSigningConfig`, `*-EOPProtectionPolicyRule`, `*-HostedConnectionFilterPolicy`, `*-HostedContentFilterPolicy`, `*-HostedContentFilterRule`, `*-HostedOutboundSpamFilterPolicy`, `*-HostedOutboundSpamFilterRule`, `*-MalwareFilterPolicy`, `*-MalwareFilterRule`, `*-QuarantinePolicy`, `*-ReportSubmissionPolicy`, `*-ReportSubmissionRule`, `*-SafeAttachmentPolicy`, `*-SafeAttachmentRule`, `*-SafeLinksPolicy`, `*-SafeLinksRule`, `*-TenantAllowBlockListItems`, `*-TenantAllowBlockListSpoofItems` |
+| **Transport Rules** | `*-OMEConfiguration`, `*-TransportRule` |
+
+When a built-in role grants much more than the provider needs, create a custom role from it that keeps only the provider's cmdlets:
+
+| Custom role | From | The built-in role can also | cmdlets |
 |---|---|---|---|
-| `terraform-msexchangeonline Retention` | **Retention Management** | Retention policy and tag cmdlets, `Get-Mailbox` | Lift litigation holds and disable accounts |
-| `terraform-msexchangeonline Mailbox Plans` | **Mail Recipients** | Mailbox plan and CAS mailbox plan cmdlets | Change every mailbox, user and group |
-| `terraform-msexchangeonline ActiveSync` | **Organization Client Access** | ActiveSync organization settings and device access rule cmdlets | Change the protocols of each mailbox and trust partner applications |
-| `terraform-msexchangeonline Sharing` | **Federated Sharing** | Sharing policy and organization relationship cmdlets | Change the federation trust and hybrid free/busy settings |
-| `terraform-msexchangeonline Audit Log` | **Audit Logs** | `Get-` and `Set-AdminAuditLogConfig` | Search the whole audit log and exclude a mailbox from it |
-| `terraform-msexchangeonline Mail Tips` | **Mail Tips** | `Get-` and `Set-OrganizationConfig` (`mail_tips_all_tips_enabled`) | Manage availability address spaces and organization relationships |
+| `terraform-msexchangeonline Retention` | **Retention Management** | Lift litigation holds and disable accounts | `Get-Mailbox`, `Get-RetentionPolicy`, `New-RetentionPolicy`, `Remove-RetentionPolicy`, `Set-RetentionPolicy`, `Get-RetentionPolicyTag`, `New-RetentionPolicyTag`, `Remove-RetentionPolicyTag`, `Set-RetentionPolicyTag` |
+| `terraform-msexchangeonline Mailbox Plans` | **Mail Recipients** | Change every mailbox, user and group | `Get-CASMailboxPlan`, `Set-CASMailboxPlan`, `Get-MailboxPlan`, `Set-MailboxPlan` |
+| `terraform-msexchangeonline ActiveSync` | **Organization Client Access** | Change the protocols of each mailbox and trust partner applications | `Get-ActiveSyncDeviceAccessRule`, `New-ActiveSyncDeviceAccessRule`, `Remove-ActiveSyncDeviceAccessRule`, `Set-ActiveSyncDeviceAccessRule`, `Get-ActiveSyncOrganizationSettings`, `Set-ActiveSyncOrganizationSettings` |
+| `terraform-msexchangeonline Sharing` | **Federated Sharing** | Change the federation trust and the hybrid free/busy settings | `Get-OrganizationRelationship`, `New-OrganizationRelationship`, `Remove-OrganizationRelationship`, `Set-OrganizationRelationship`, `Get-SharingPolicy`, `New-SharingPolicy`, `Remove-SharingPolicy`, `Set-SharingPolicy` |
+| `terraform-msexchangeonline Audit Log` | **Audit Logs** | Search the whole audit log and exclude a mailbox from it | `Get-AdminAuditLogConfig`, `Set-AdminAuditLogConfig` |
+| `terraform-msexchangeonline Mail Tips` | **Mail Tips** | Manage availability address spaces and organization relationships | `Get-OrganizationConfig`, `Set-OrganizationConfig` |
 
-The names above are the defaults, `<role group> <name>`. For a naming convention, `-RoleGroupName` names the role group, `-CustomRolePrefix` replaces the prefix of the custom roles (`-CustomRolePrefix CR-EXO-TF-` gives `CR-EXO-TF-Retention`), and `-CustomRoleNames` names each custom role (`-CustomRoleNames @{ Retention = "CR-EXO-TF-RET" }`). The provider does not depend on these names. After a rename, `-Apply -RemoveExtraRoles` deletes the old custom roles.
+The role names are suggestions: the provider does not depend on them. **Mail Tips** is the only role with the `MailTipsAllTipsEnabled` parameter (`mail_tips_all_tips_enabled`): the app needs it next to **Organization Configuration**.
 
-**Role Management** is only granted with `-IncludeRoleManagement`. The Exchange RBAC resources
-(management scopes, management roles, role groups, role assignments, role assignment policies and service
-principals) need it, but it lets the app grant itself any other role, which amounts to Exchange
-administrator rights. Give it only to the app of the pipeline that manages the Exchange delegation.
+The Exchange RBAC resources (management scopes, management roles, role groups, role assignments, role assignment policies and service principals) need **Role Management**. It lets the app grant itself any other role, which amounts to Exchange administrator rights: give it only to the app of the pipeline that manages the Exchange delegation.
 
-Exchange also requires a **delegating assignment** of each role the app hands out: to create a custom role from
-a parent, or to assign a role to a role group, an application or a role assignment policy. List these roles
-with `-DelegatingRoles`, which makes them an explicit, auditable choice. The script gives the Application roles
-(RBAC for Applications) to the app's service principal, since Exchange refuses them on a role group:
+| **Role** | cmdlets |
+|---|---|
+| **Role Management** | `*-ManagementRole`, `*-ManagementRoleAssignment`, `*-ManagementRoleEntry`, `*-ManagementScope`, `*-RoleAssignmentPolicy`, `*-RoleGroup`, `*-ServicePrincipal` |
 
-```powershell
-./tools/new_role_group.ps1 -AppId "<client-id>" -ServicePrincipalObjectId "<object-id>" -Apply `
-    -IncludeRoleManagement `
-    -DelegatingRoles "Mail Recipients", "Distribution Groups", "MyBaseOptions"
-```
+Exchange also requires a **delegating assignment** of each role the app hands out: to create a custom role from a parent, or to assign a role to a role group, an application or a role assignment policy. Give it to the role group, or to the app's service principal for the Application roles (RBAC for Applications, a name that starts or ends with `Application`), which Exchange refuses on a role group.
 
-The script first checks with Exchange Online that these roles contain every cmdlet of the provider, and stops if Microsoft has moved one. Run it as an administrator who can manage roles (Organization Management).
+### Create the role group
 
 You need the Object ID of the app's **service principal**: **Entra admin center → Enterprise applications → terraform-msexchangeonline → Object ID**. It differs from the Object ID shown under App registrations.
 
+Connect to Exchange Online PowerShell as an administrator who can manage roles (Organization Management). First create each custom role you need: a child role starts with every entry of its parent, so remove the others (one call each: **Mail Recipients** has hundreds, this takes minutes).
+
 ```powershell
-Connect-ExchangeOnline   # as an Exchange or Global administrator
+Connect-ExchangeOnline
 
-# 1. Show the roles the provider needs (changes nothing)
-./tools/new_role_group.ps1
-
-# 2. Create the "terraform-msexchangeonline" role group and add the app
-./tools/new_role_group.ps1 -AppId "<client-id>" `
-    -ServicePrincipalObjectId "<enterprise-app-object-id>" -Apply
+$role = "terraform-msexchangeonline Audit Log"
+$keep = "Get-AdminAuditLogConfig", "Set-AdminAuditLogConfig"
+New-ManagementRole -Name $role -Parent "Audit Logs"
+$remove = @(Get-ManagementRoleEntry "$role\*" | ForEach-Object { [string]$_.Name } |
+    Where-Object { $keep -notcontains $_ })
+foreach ($cmdlet in $remove) {
+    Remove-ManagementRoleEntry -Identity "$role\$cmdlet" -Confirm:$false
+}
 ```
 
-Run the script again after upgrading the provider: it adds the roles a new version needs to the existing group, and lists the roles of the group that are not in the list above: `-Apply -RemoveExtraRoles` removes them. Versions before 0.3.1 granted Mail Recipient Creation, which can create and delete mailboxes, and Retention Management: run the script with `-Apply -RemoveExtraRoles` to replace them.
+Then create the role group with the roles you need, the custom roles included, and add the app to it:
+
+```powershell
+$roles = "Transport Rules", "Transport Hygiene", "terraform-msexchangeonline Audit Log"
+New-RoleGroup -Name "terraform-msexchangeonline" -Roles $roles
+
+$sp = New-ServicePrincipal -AppId "<client-id>" -ObjectId "<enterprise-app-object-id>" `
+    -DisplayName "terraform-msexchangeonline"
+Add-RoleGroupMember -Identity "terraform-msexchangeonline" -Member $sp.Identity
+```
+
+With **Role Management**, add the delegating assignments of the roles the app hands out:
+
+```powershell
+New-ManagementRoleAssignment -SecurityGroup "terraform-msexchangeonline" `
+    -Role "Mail Recipients" -Delegating
+New-ManagementRoleAssignment -App $sp.Identity -Role "Application Mail.Send" -Delegating
+```
+
+After upgrading the provider, compare the tables with the roles of the group: a new version can need more roles.
 
 **Option B — Exchange Administrator role**
 
@@ -168,10 +189,18 @@ OIDC and managed identities are only supported in the `global` and `gcc` environ
 
 | App | Used by | Permissions |
 |---|---|---|
-| `terraform-msexchangeonline-read` | `terraform plan` on pull requests, scheduled drift detection | `Exchange.ManageAsApp` + the **View-Only Organization Management** role group, assigned like Option A (`New-ServicePrincipal`, then `Add-RoleGroupMember`). The **Global Reader** Entra role also works but reads the whole tenant, not only Exchange. |
+| `terraform-msexchangeonline-read` | `terraform plan` on pull requests, scheduled drift detection | `Exchange.ManageAsApp` + the **View-Only Organization Management** role group, assigned like Option A (`New-ServicePrincipal`, then `Add-RoleGroupMember`), plus what Read-only app below adds. The **Global Reader** Entra role also works but reads the whole tenant, not only Exchange. |
 | `terraform-msexchangeonline` | `terraform apply`, only from the protected branch after approval | `Exchange.ManageAsApp` + the least-privilege role group (Option A) |
 
 A read app cannot plan `msexchangeonline_cross_tenant_partner`: Microsoft Graph requires the Exchange Administrator role even to read it.
+
+### Read-only app
+
+**View-Only Organization Management** reads what the provider reads, except the following. The Exchange RBAC resources have their own requirements: see **Role Management** in step 2.
+
+- `email_address_policy`, `address_list`, `global_address_list` and `offline_address_book`: the built-in role that holds `Get-EmailAddressPolicy` (**E-Mail Address Policies**) or `Get-AddressList`, `Get-GlobalAddressList` and `Get-OfflineAddressBook` (**Address Lists**) also changes them. Give the read app a custom role that keeps only the `Get-` cmdlet: create it as in step 2, with `$parent = "E-Mail Address Policies"` and `$keep = "Get-EmailAddressPolicy"`, and put it in a role group of the read app.
+- `outbound_spam_filter_policy`: **View-Only Configuration** holds `Get-HostedOutboundSpamFilterPolicy` without `-Identity`, which the provider always passes. The Microsoft Entra role **Security Reader** gives the read access.
+- `anti_phish_policy` needs nothing more: `Get-AntiPhishPolicy` and `Get-AntiPhishRule` are in **View-Only Configuration**.
 
 If the read credential leaks from a CI job, the configuration can be read but not changed. With a certificate, keep the write certificate in a secret scoped to the deployment environment (for example a GitHub Actions environment with required reviewers). With OIDC, make the write app trust only that protected environment.
 
