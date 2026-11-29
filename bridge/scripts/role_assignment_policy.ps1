@@ -107,7 +107,9 @@ try {
             # given back then, and the message of Exchange is still the error.
             # "Not found" means "already gone" only before anything is removed
             # (the first read) and for the removal of the policy itself; from
-            # any other call it is an error, and the roles come back.
+            # any other call it is an error, and the roles come back. The one
+            # exception: a removal that answers "not found" after it was sent
+            # again (timeout) was done by an earlier attempt, so it counts as removed.
             $refused = $false
             $notFoundIsGone = $true
             $removed = [System.Collections.Generic.List[string]]::new()
@@ -126,7 +128,19 @@ try {
                     $roleText = [string](Get-BridgeProp $a "Role" "")
                     $parts = @($roleText -split '\\' | Where-Object { $_ })
                     $name = if ($parts.Count) { $parts[-1] }
-                    Invoke-BridgeRetry { $a | Remove-ManagementRoleAssignment }
+                    # [ref] variables: a plain $tries++ would write a copy in the child scope.
+                    # "Not found" is decided inside the scriptblock, so Invoke-BridgeRetry never
+                    # sees it (the text of Exchange contains "try again", which it would retry).
+                    $tries = [ref]0
+                    $missing = [ref]$null
+                    Invoke-BridgeRetry {
+                        $tries.Value++
+                        try { $a | Remove-ManagementRoleAssignment } catch {
+                            if (-not (Test-BridgeNotFound $_.Exception.Message)) { throw }
+                            if ($tries.Value -eq 1) { $missing.Value = $_ }
+                        }
+                    }
+                    if ($missing.Value) { throw $missing.Value }
                     if ($name) { $removed.Add($name) }
                 }
                 $notFoundIsGone = $true
