@@ -132,5 +132,5 @@ Test-Scenario "assignfail" -Assign "MyTextMessaging"
 # An assignment that is not found while it is removed is an error too (only the
 # first read and the removal of the policy mean "already gone"): same restore.
 Test-Scenario "assignmissing" -Assign "MyTextMessaging" -AssignText "The operation couldn't be performed because object 'MyTextMessaging-TF-CI-InUse' couldn't be found."
-# The policy vanishes while its assignments are removed: success, nothing back.
+# The policy vanishes when its removal is attempted (assignments already removed): success, nothing back.
 Test-Scenario "vanished" -Remove "The operation couldn't be performed because object 'TF-CI-InUse' couldn't be found."
