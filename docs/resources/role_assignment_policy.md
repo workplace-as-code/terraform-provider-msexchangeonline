@@ -40,8 +40,12 @@ resource "msexchangeonline_role_assignment_policy" "default" {
 
 Mailboxes without a policy of their own use the default policy, `Default Role Assignment Policy`: import
 it to restrict what every user can change. `is_default = true` on another policy makes the previous
-default drift (its `is_default` becomes `false`): manage both policies, or neither flag. A policy that is
-the default or that mailboxes use cannot be deleted. Assigning a policy to mailboxes is not managed.
+default drift (its `is_default` becomes `false`): manage both policies, or neither flag.
+
+The default policy is never destroyed: Terraform stops with an error before any role is removed. Make
+another policy the default first, or stop managing it with a `removed` block with `destroy = false`.
+A policy that mailboxes use cannot be deleted, Exchange refuses. Assigning a policy to mailboxes is not
+managed.
 
 
 ## Roles the app can hand out
