@@ -12,7 +12,15 @@ $global:Policy = $null
 $global:FailRemovePolicy = ""
 $global:FailRemoveAssignment = ""
 $global:FailRemoveAssignmentText = ""
+$global:FailTries = 0
 $global:FailNewAssignment = ""
+# The first removal of $TimeoutRole times out: after Exchange removed the
+# assignment ($TimeoutAfterRemoval) or before it did.
+$global:TimeoutRole = ""
+$global:TimeoutAfterRemoval = $false
+$global:TimeoutThrown = $false
+# No real wait between the attempts of Invoke-BridgeRetry.
+function global:Start-Sleep { param([int]$Seconds) }
 function global:Get-RoleAssignmentPolicy {
     param($Identity)
     if (-not $global:Policy) { throw "The operation couldn't be performed because object '$Identity' couldn't be found." }
@@ -48,7 +56,20 @@ function global:Remove-ManagementRoleAssignment {
     param([Parameter(ValueFromPipeline)]$InputObject, $Identity)
     process {
         $role = if ($InputObject) { $InputObject.Role } else { $Identity }
+        if ($role -eq $global:TimeoutRole -and -not $global:TimeoutThrown) {
+            $global:TimeoutThrown = $true
+            if ($global:TimeoutAfterRemoval) {
+                $global:Calls.Add("Remove $role")
+                $global:Policy.AssignedRoles = [string[]]@($global:Policy.AssignedRoles | Where-Object { $_ -ne $role })
+            }
+            throw "The operation has timed out."
+        }
+        # The real text of a second removal of the same assignment.
+        if (@($global:Policy.AssignedRoles) -notcontains $role) {
+            throw "||The operation couldn't be performed because object '$role-$($global:Policy.Name)' couldn't be found on 'ex.contoso.com'. Verify the name of the management role assignment and try again. You can retrieve the name of the role assignment using the Get-ManagementRoleAssignment cmdlet."
+        }
         if ($role -eq $global:FailRemoveAssignment) {
+            $global:FailTries++
             if ($global:FailRemoveAssignmentText) { throw $global:FailRemoveAssignmentText }
             throw "Remove-ManagementRoleAssignment failed for $role."
         }
@@ -107,21 +128,30 @@ $global:LASTEXITCODE = 0
 
 # A destroy that Exchange refuses (a policy that mailboxes use) gives the
 # removed roles back, in the order they were removed. The text is the real one.
-function Test-Scenario($Name, $Remove = "", $Assign = "", $New = "", $AssignText = "") {
+function Test-Scenario($Name, $Remove = "", $Assign = "", $New = "", $AssignText = "", $TimeoutRole = "", $TimeoutAfterRemoval = $false) {
     $null = & $Script -Action Create -Identity TF-CI-InUse -Values (ConvertTo-B64 @{ Roles = @("MyBaseOptions", "MyTextMessaging") })
     $global:Calls.Clear()
     $global:FailRemovePolicy = $Remove
     $global:FailRemoveAssignment = $Assign
     $global:FailRemoveAssignmentText = $AssignText
+    $global:FailTries = 0
     $global:FailNewAssignment = $New
+    $global:TimeoutRole = $TimeoutRole
+    $global:TimeoutAfterRemoval = $TimeoutAfterRemoval
+    $global:TimeoutThrown = $false
     $global:LASTEXITCODE = 0
     "${Name}: " + (& $Script -Action Delete -Identity TF-CI-InUse 2>&1)
     "$Name calls: " + ($global:Calls -join "; ")
     "$Name exit: $LASTEXITCODE"
+    "$Name tries: $($global:FailTries)"
+    "$Name timeout: $($global:TimeoutThrown)"
     $global:FailRemovePolicy = ""
     $global:FailRemoveAssignment = ""
     $global:FailRemoveAssignmentText = ""
     $global:FailNewAssignment = ""
+    $global:TimeoutRole = ""
+    $global:TimeoutAfterRemoval = $false
+    $global:TimeoutThrown = $false
 }
 $inUse = "||Couldn't delete mailbox policy TF-CI-InUse because it is associated with users."
 Test-Scenario "inuse" -Remove $inUse
@@ -132,5 +162,14 @@ Test-Scenario "assignfail" -Assign "MyTextMessaging"
 # An assignment that is not found while it is removed is an error too (only the
 # first read and the removal of the policy mean "already gone"): same restore.
 Test-Scenario "assignmissing" -Assign "MyTextMessaging" -AssignText "The operation couldn't be performed because object 'MyTextMessaging-TF-CI-InUse' couldn't be found."
+# The same, with the real text of Exchange: it contains "try again", which
+# Invoke-BridgeRetry takes for a transient error, so the removal must not be
+# sent again (tries: 1) and the first "not found" stays an error.
+Test-Scenario "assignmissingreal" -Assign "MyTextMessaging" -AssignText "||The operation couldn't be performed because object 'MyTextMessaging-TF-CI-InUse' couldn't be found on 'ex.contoso.com'. Verify the name of the management role assignment and try again. You can retrieve the name of the role assignment using the Get-ManagementRoleAssignment cmdlet."
 # The policy vanishes when its removal is attempted (assignments already removed): success, nothing back.
 Test-Scenario "vanished" -Remove "The operation couldn't be performed because object 'TF-CI-InUse' couldn't be found."
+# A removal that timed out after Exchange processed it answers "not found" when
+# it is sent again: it counts as removed, so its role comes back as well.
+Test-Scenario "retried" -Remove $inUse -TimeoutRole "MyBaseOptions" -TimeoutAfterRemoval $true
+# A removal that timed out before Exchange processed it succeeds when sent again.
+Test-Scenario "retriedok" -TimeoutRole "MyBaseOptions" -TimeoutAfterRemoval $false

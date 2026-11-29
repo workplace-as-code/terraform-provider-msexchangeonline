@@ -145,7 +145,8 @@ func TestRoleAssignmentPolicyDefaultIsNotDeleted(t *testing.T) {
 // removal of the policy (mailboxes use it) are given back, the message stays
 // the one of Exchange, and a role that cannot be given back is named. A policy
 // that vanishes at the last step is still a success, but a not-found error from
-// anywhere else is an error (the roles come back).
+// anywhere else is an error (the roles come back), except a removal that answers
+// not-found after a retry: it was done by an earlier attempt and its role comes back too.
 func TestRoleAssignmentPolicyDeleteRestoresRoles(t *testing.T) {
 	out := runStub(t, "role_assignment_policy.ps1", "role_assignment_policy.ps1")
 	expectLines(t, out,
@@ -161,10 +162,27 @@ func TestRoleAssignmentPolicyDeleteRestoresRoles(t *testing.T) {
 		"RoleAssignmentPolicy Delete failed: The operation couldn't be performed because object 'MyTextMessaging-TF-CI-InUse' couldn't be found.",
 		"assignmissing calls: Remove MyBaseOptions; Add MyBaseOptions\n",
 		"assignmissing exit: 1",
+		"RoleAssignmentPolicy Delete failed: ||The operation couldn't be performed because object 'MyTextMessaging-TF-CI-InUse' couldn't be found on 'ex.contoso.com'.",
+		"assignmissingreal calls: Remove MyBaseOptions; Add MyBaseOptions\n",
+		"assignmissingreal exit: 1",
+		"assignmissingreal tries: 1",
 		"vanished: {}",
 		"vanished calls: Remove MyBaseOptions; Remove MyTextMessaging\n",
 		"vanished exit: 0",
+		"retried calls: Remove MyBaseOptions; Remove MyTextMessaging; Add MyBaseOptions; Add MyTextMessaging\n",
+		"retried exit: 1",
+		"retried timeout: True",
+		"retriedok: {}",
+		"retriedok calls: Remove MyBaseOptions; Remove MyTextMessaging; RemovePolicy TF-CI-InUse\n",
+		"retriedok exit: 0",
+		"retriedok timeout: True",
 	)
+	// expectLines only checks Contains: the message of Exchange for a policy that
+	// mailboxes use must come out of inuse, restorefail and retried, no other.
+	inUse := "RoleAssignmentPolicy Delete failed: ||Couldn't delete mailbox policy TF-CI-InUse because it is associated with users."
+	if n := strings.Count(out, inUse); n != 3 {
+		t.Errorf("message of a policy in use printed %d times, want 3 (inuse, restorefail, retried)", n)
+	}
 }
 
 // TestOmeConfigurationScript guards ome_configuration.ps1.
