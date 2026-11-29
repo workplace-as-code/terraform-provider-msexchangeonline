@@ -98,10 +98,15 @@ try {
             # assignments: remove them first. It also refuses the default
             # policy, so that one is refused here, before its roles are removed
             # (they would be lost for nothing). The live flag decides, and a
-            # policy that is already gone ends in the catch below.
+            # policy that is already gone ends in the catch below. The refusal
+            # is flagged so that the catch never takes it for "already gone":
+            # the message carries the policy name, which can contain text that
+            # Test-BridgeNotFound matches.
+            $refused = $false
             try {
                 $p = Invoke-BridgeRetry { Get-RoleAssignmentPolicy -Identity $Identity }
                 if ([bool](Get-BridgeProp $p "IsDefault" $false)) {
+                    $refused = $true
                     throw "$Identity is the default role assignment policy: set is_default on another policy first, or stop managing it with a removed block (destroy = false)."
                 }
                 $assignments = @(Invoke-BridgeRetry { Get-ManagementRoleAssignment -RoleAssignee $Identity } |
@@ -109,7 +114,7 @@ try {
                 foreach ($a in $assignments) { Invoke-BridgeRetry { $a | Remove-ManagementRoleAssignment } }
                 Remove-RoleAssignmentPolicy -Identity $Identity
             } catch {
-                if (-not (Test-BridgeNotFound $_.Exception.Message)) { throw }
+                if ($refused -or -not (Test-BridgeNotFound $_.Exception.Message)) { throw }
             }
             "{}"
         }

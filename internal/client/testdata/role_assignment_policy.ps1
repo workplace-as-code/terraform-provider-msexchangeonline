@@ -82,3 +82,13 @@ $global:LASTEXITCODE = 0
 "stale: " + (& $Script -Action Delete -Identity TF-CI-Stale 2>&1)
 "stale calls: " + ($global:Calls -join "; ")
 "stale exit: $LASTEXITCODE"
+
+# The refusal is never taken for "already gone": the name of the policy can
+# contain text that Test-BridgeNotFound matches.
+$global:Calls.Clear()
+$null = & $Script -Action Create -Identity "TF-CI not found" -Values (ConvertTo-B64 @{ Roles = @("MyBaseOptions"); IsDefault = $true })
+$global:Calls.Clear()
+$global:LASTEXITCODE = 0
+"named: " + (& $Script -Action Delete -Identity "TF-CI not found" 2>&1)
+"named calls: " + ($global:Calls -join "; ")
+"named exit: $LASTEXITCODE"

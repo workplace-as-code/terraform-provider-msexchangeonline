@@ -135,6 +135,8 @@ func TestRoleAssignmentPolicyDefaultIsNotDeleted(t *testing.T) {
 		"gone exit: 0",
 		"stale calls: \n",
 		"stale exit: 1",
+		"named calls: \n",
+		"named exit: 1",
 	)
 }
 
