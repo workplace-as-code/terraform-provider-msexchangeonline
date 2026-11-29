@@ -120,6 +120,26 @@ func TestRoleAssignmentPolicyRoles(t *testing.T) {
 	)
 }
 
+// TestRoleAssignmentPolicyDefaultIsNotDeleted guards the "Delete" branch of
+// role_assignment_policy.ps1: Exchange cannot remove the default policy, so
+// the script refuses it before removing any role, trusting the live IsDefault.
+// A policy that is already gone is still a success.
+func TestRoleAssignmentPolicyDefaultIsNotDeleted(t *testing.T) {
+	out := runStub(t, "role_assignment_policy.ps1", "role_assignment_policy.ps1")
+	expectLines(t, out,
+		"RoleAssignmentPolicy Delete failed: TF-CI-Default is the default role assignment policy: ",
+		"default calls: \n",
+		"default exit: 1",
+		"gone: {}",
+		"gone calls: \n",
+		"gone exit: 0",
+		"stale calls: \n",
+		"stale exit: 1",
+		"named calls: \n",
+		"named exit: 1",
+	)
+}
+
 // TestOmeConfigurationScript guards ome_configuration.ps1.
 func TestOmeConfigurationScript(t *testing.T) {
 	out := runStub(t, "ome_configuration.ps1", "ome_configuration.ps1")

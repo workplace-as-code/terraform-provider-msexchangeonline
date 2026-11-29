@@ -55,3 +55,40 @@ $global:Calls.Clear()
 $global:Calls.Clear()
 "delete: " + (& $Script -Action Delete -Identity TF-CI-Policy 2>&1)
 "delete calls: " + ($global:Calls -join "; ")
+
+# The default policy is refused before any role is removed (Exchange cannot
+# remove it, so the roles would be lost for nothing).
+$global:Calls.Clear()
+"default create: " + (& $Script -Action Create -Identity TF-CI-Default -Values (ConvertTo-B64 @{ Roles = @("MyBaseOptions"); IsDefault = $true }))
+$global:Calls.Clear()
+$global:LASTEXITCODE = 0
+"default: " + (& $Script -Action Delete -Identity TF-CI-Default 2>&1)
+"default calls: " + ($global:Calls -join "; ")
+"default exit: $LASTEXITCODE"
+
+# A policy already deleted outside Terraform is a success without any call.
+$global:Policy = $null
+$global:Calls.Clear()
+$global:LASTEXITCODE = 0
+"gone: " + (& $Script -Action Delete -Identity TF-CI-Gone 2>&1)
+"gone calls: " + ($global:Calls -join "; ")
+"gone exit: $LASTEXITCODE"
+
+# The live value decides, not what was true at creation.
+$null = & $Script -Action Create -Identity TF-CI-Stale -Values (ConvertTo-B64 @{ Roles = @("MyBaseOptions") })
+$global:Policy.IsDefault = $true
+$global:Calls.Clear()
+$global:LASTEXITCODE = 0
+"stale: " + (& $Script -Action Delete -Identity TF-CI-Stale 2>&1)
+"stale calls: " + ($global:Calls -join "; ")
+"stale exit: $LASTEXITCODE"
+
+# The refusal is never taken for "already gone": the name of the policy can
+# contain text that Test-BridgeNotFound matches.
+$global:Calls.Clear()
+$null = & $Script -Action Create -Identity "TF-CI not found" -Values (ConvertTo-B64 @{ Roles = @("MyBaseOptions"); IsDefault = $true })
+$global:Calls.Clear()
+$global:LASTEXITCODE = 0
+"named: " + (& $Script -Action Delete -Identity "TF-CI not found" 2>&1)
+"named calls: " + ($global:Calls -join "; ")
+"named exit: $LASTEXITCODE"
