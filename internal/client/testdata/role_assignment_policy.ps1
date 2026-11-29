@@ -126,7 +126,7 @@ function Test-Scenario($Name, $Remove = "", $Assign = "", $New = "", $AssignText
 $inUse = "||Couldn't delete mailbox policy TF-CI-InUse because it is associated with users."
 Test-Scenario "inuse" -Remove $inUse
 # One role cannot be given back: the others are still tried and it is named.
-Test-Scenario "restorefail" -Remove $inUse -New "MyTextMessaging"
+Test-Scenario "restorefail" -Remove $inUse -New "MyBaseOptions"
 # The removal of an assignment fails half way: what was removed comes back.
 Test-Scenario "assignfail" -Assign "MyTextMessaging"
 # An assignment that is not found while it is removed is an error too (only the

@@ -121,10 +121,12 @@ try {
                 $assignments = @(Invoke-BridgeRetry { Get-ManagementRoleAssignment -RoleAssignee $Identity } |
                     Where-Object { [string](Get-BridgeProp $_ "RoleAssigneeType" "") -eq "RoleAssignmentPolicy" })
                 foreach ($a in $assignments) {
-                    Invoke-BridgeRetry { $a | Remove-ManagementRoleAssignment }
                     # A role may come back as an identity ("\MyBaseOptions"): keep the name.
+                    # Read it before the removal, so a failure there cannot lose it.
                     $roleText = [string](Get-BridgeProp $a "Role" "")
-                    $name = @($roleText -split '\\' | Where-Object { $_ })[-1]
+                    $parts = @($roleText -split '\\' | Where-Object { $_ })
+                    $name = if ($parts.Count) { $parts[-1] }
+                    Invoke-BridgeRetry { $a | Remove-ManagementRoleAssignment }
                     if ($name) { $removed.Add($name) }
                 }
                 $notFoundIsGone = $true
