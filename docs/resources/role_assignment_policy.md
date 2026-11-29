@@ -44,8 +44,8 @@ default drift (its `is_default` becomes `false`): manage both policies, or neith
 
 The default policy is never destroyed: Terraform stops with an error before any role is removed. Make
 another policy the default first, or stop managing it with a `removed` block with `destroy = false`.
-A policy that mailboxes use cannot be deleted, Exchange refuses. Assigning a policy to mailboxes is not
-managed.
+A policy that mailboxes use cannot be destroyed, Exchange refuses, and the roles the provider already
+removed are given back. Assigning a policy to mailboxes is not managed.
 
 
 ## Roles the app can hand out
