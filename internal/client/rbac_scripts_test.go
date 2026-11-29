@@ -140,6 +140,33 @@ func TestRoleAssignmentPolicyDefaultIsNotDeleted(t *testing.T) {
 	)
 }
 
+// TestRoleAssignmentPolicyDeleteRestoresRoles guards the "Delete" branch of
+// role_assignment_policy.ps1: the roles removed before Exchange refuses the
+// removal of the policy (mailboxes use it) are given back, the message stays
+// the one of Exchange, and a role that cannot be given back is named. A policy
+// that vanishes at the last step is still a success, but a not-found error from
+// anywhere else is an error (the roles come back).
+func TestRoleAssignmentPolicyDeleteRestoresRoles(t *testing.T) {
+	out := runStub(t, "role_assignment_policy.ps1", "role_assignment_policy.ps1")
+	expectLines(t, out,
+		"RoleAssignmentPolicy Delete failed: ||Couldn't delete mailbox policy TF-CI-InUse because it is associated with users.",
+		"inuse calls: Remove MyBaseOptions; Remove MyTextMessaging; Add MyBaseOptions; Add MyTextMessaging\n",
+		"inuse exit: 1",
+		"restorefail calls: Remove MyBaseOptions; Remove MyTextMessaging; Add MyBaseOptions\n",
+		"restorefail exit: 1",
+		"The role 'MyTextMessaging' could not be given back: New-ManagementRoleAssignment failed for MyTextMessaging.",
+		"RoleAssignmentPolicy Delete failed: Remove-ManagementRoleAssignment failed for MyTextMessaging.",
+		"assignfail calls: Remove MyBaseOptions; Add MyBaseOptions\n",
+		"assignfail exit: 1",
+		"RoleAssignmentPolicy Delete failed: The operation couldn't be performed because object 'MyTextMessaging-TF-CI-InUse' couldn't be found.",
+		"assignmissing calls: Remove MyBaseOptions; Add MyBaseOptions\n",
+		"assignmissing exit: 1",
+		"vanished: {}",
+		"vanished calls: Remove MyBaseOptions; Remove MyTextMessaging\n",
+		"vanished exit: 0",
+	)
+}
+
 // TestOmeConfigurationScript guards ome_configuration.ps1.
 func TestOmeConfigurationScript(t *testing.T) {
 	out := runStub(t, "ome_configuration.ps1", "ome_configuration.ps1")

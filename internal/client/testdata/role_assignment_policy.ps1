@@ -7,6 +7,12 @@ $ErrorActionPreference = "Stop"
 $global:Calls = [System.Collections.Generic.List[string]]::new()
 function global:Get-ConnectionInformation { [pscustomobject]@{ State = "Connected" } }
 $global:Policy = $null
+# Failure switches of the scenarios at the end (each failing cmdlet throws
+# before it records a call).
+$global:FailRemovePolicy = ""
+$global:FailRemoveAssignment = ""
+$global:FailRemoveAssignmentText = ""
+$global:FailNewAssignment = ""
 function global:Get-RoleAssignmentPolicy {
     param($Identity)
     if (-not $global:Policy) { throw "The operation couldn't be performed because object '$Identity' couldn't be found." }
@@ -20,6 +26,7 @@ function global:New-RoleAssignmentPolicy {
 function global:Set-RoleAssignmentPolicy { param($Identity, $Description, $IsDefault) $global:Calls.Add("SetPolicy $Identity") }
 function global:New-ManagementRoleAssignment {
     param($Policy, $Role)
+    if ($Role -eq $global:FailNewAssignment) { throw "New-ManagementRoleAssignment failed for $Role." }
     $global:Calls.Add("Add $Role")
     $global:Policy.AssignedRoles = [string[]](@($global:Policy.AssignedRoles) + $Role)
 }
@@ -34,12 +41,17 @@ function global:Get-ManagementRoleAssignment {
 function global:Remove-RoleAssignmentPolicy {
     param($Identity)
     if (@($global:Policy.AssignedRoles).Count -gt 0) { throw "There is at least one role assignment for this assignment policy." }
+    if ($global:FailRemovePolicy) { throw $global:FailRemovePolicy }
     $global:Calls.Add("RemovePolicy $Identity")
 }
 function global:Remove-ManagementRoleAssignment {
     param([Parameter(ValueFromPipeline)]$InputObject, $Identity)
     process {
         $role = if ($InputObject) { $InputObject.Role } else { $Identity }
+        if ($role -eq $global:FailRemoveAssignment) {
+            if ($global:FailRemoveAssignmentText) { throw $global:FailRemoveAssignmentText }
+            throw "Remove-ManagementRoleAssignment failed for $role."
+        }
         $global:Calls.Add("Remove $role")
         $global:Policy.AssignedRoles = [string[]]@($global:Policy.AssignedRoles | Where-Object { $_ -ne $role })
     }
@@ -92,3 +104,33 @@ $global:LASTEXITCODE = 0
 "named: " + (& $Script -Action Delete -Identity "TF-CI not found" 2>&1)
 "named calls: " + ($global:Calls -join "; ")
 "named exit: $LASTEXITCODE"
+
+# A destroy that Exchange refuses (a policy that mailboxes use) gives the
+# removed roles back, in the order they were removed. The text is the real one.
+function Test-Scenario($Name, $Remove = "", $Assign = "", $New = "", $AssignText = "") {
+    $null = & $Script -Action Create -Identity TF-CI-InUse -Values (ConvertTo-B64 @{ Roles = @("MyBaseOptions", "MyTextMessaging") })
+    $global:Calls.Clear()
+    $global:FailRemovePolicy = $Remove
+    $global:FailRemoveAssignment = $Assign
+    $global:FailRemoveAssignmentText = $AssignText
+    $global:FailNewAssignment = $New
+    $global:LASTEXITCODE = 0
+    "${Name}: " + (& $Script -Action Delete -Identity TF-CI-InUse 2>&1)
+    "$Name calls: " + ($global:Calls -join "; ")
+    "$Name exit: $LASTEXITCODE"
+    $global:FailRemovePolicy = ""
+    $global:FailRemoveAssignment = ""
+    $global:FailRemoveAssignmentText = ""
+    $global:FailNewAssignment = ""
+}
+$inUse = "||Couldn't delete mailbox policy TF-CI-InUse because it is associated with users."
+Test-Scenario "inuse" -Remove $inUse
+# One role cannot be given back: the others are still tried and it is named.
+Test-Scenario "restorefail" -Remove $inUse -New "MyTextMessaging"
+# The removal of an assignment fails half way: what was removed comes back.
+Test-Scenario "assignfail" -Assign "MyTextMessaging"
+# An assignment that is not found while it is removed is an error too (only the
+# first read and the removal of the policy mean "already gone"): same restore.
+Test-Scenario "assignmissing" -Assign "MyTextMessaging" -AssignText "The operation couldn't be performed because object 'MyTextMessaging-TF-CI-InUse' couldn't be found."
+# The policy vanishes while its assignments are removed: success, nothing back.
+Test-Scenario "vanished" -Remove "The operation couldn't be performed because object 'TF-CI-InUse' couldn't be found."
