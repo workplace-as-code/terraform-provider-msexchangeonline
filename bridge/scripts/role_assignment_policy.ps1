@@ -102,19 +102,47 @@ try {
             # is flagged so that the catch never takes it for "already gone":
             # the message carries the policy name, which can contain text that
             # Test-BridgeNotFound matches.
+            # Exchange also refuses to remove a policy that mailboxes use,
+            # after the assignments are gone: the roles removed so far are
+            # given back then, and the message of Exchange is still the error.
+            # "Not found" means "already gone" only before anything is removed
+            # (the first read) and for the removal of the policy itself; from
+            # any other call it is an error, and the roles come back.
             $refused = $false
+            $notFoundIsGone = $true
+            $removed = [System.Collections.Generic.List[string]]::new()
             try {
                 $p = Invoke-BridgeRetry { Get-RoleAssignmentPolicy -Identity $Identity }
+                $notFoundIsGone = $false
                 if ([bool](Get-BridgeProp $p "IsDefault" $false)) {
                     $refused = $true
                     throw "$Identity is the default role assignment policy: set is_default on another policy first, or stop managing it with a removed block (destroy = false)."
                 }
                 $assignments = @(Invoke-BridgeRetry { Get-ManagementRoleAssignment -RoleAssignee $Identity } |
                     Where-Object { [string](Get-BridgeProp $_ "RoleAssigneeType" "") -eq "RoleAssignmentPolicy" })
-                foreach ($a in $assignments) { Invoke-BridgeRetry { $a | Remove-ManagementRoleAssignment } }
+                foreach ($a in $assignments) {
+                    # A role may come back as an identity ("\MyBaseOptions"): keep the name.
+                    # Read it before the removal, so a failure there cannot lose it.
+                    $roleText = [string](Get-BridgeProp $a "Role" "")
+                    $parts = @($roleText -split '\\' | Where-Object { $_ })
+                    $name = if ($parts.Count) { $parts[-1] }
+                    Invoke-BridgeRetry { $a | Remove-ManagementRoleAssignment }
+                    if ($name) { $removed.Add($name) }
+                }
+                $notFoundIsGone = $true
                 Remove-RoleAssignmentPolicy -Identity $Identity
             } catch {
-                if ($refused -or -not (Test-BridgeNotFound $_.Exception.Message)) { throw }
+                $message = $_.Exception.Message
+                if ($refused -or -not ($notFoundIsGone -and (Test-BridgeNotFound $message))) {
+                    foreach ($role in $removed) {
+                        try {
+                            Invoke-BridgeRetry -Create { New-ManagementRoleAssignment -Policy $Identity -Role $role | Out-Null }
+                        } catch {
+                            $message += " The role '$role' could not be given back: $($_.Exception.Message)"
+                        }
+                    }
+                    throw $message
+                }
             }
             "{}"
         }
