@@ -95,8 +95,15 @@ try {
 
         "Delete" {
             # Exchange refuses to remove a policy that still has role
-            # assignments: remove them first.
+            # assignments: remove them first. It also refuses the default
+            # policy, so that one is refused here, before its roles are removed
+            # (they would be lost for nothing). The live flag decides, and a
+            # policy that is already gone ends in the catch below.
             try {
+                $p = Invoke-BridgeRetry { Get-RoleAssignmentPolicy -Identity $Identity }
+                if ([bool](Get-BridgeProp $p "IsDefault" $false)) {
+                    throw "$Identity is the default role assignment policy: set is_default on another policy first, or stop managing it with a removed block (destroy = false)."
+                }
                 $assignments = @(Invoke-BridgeRetry { Get-ManagementRoleAssignment -RoleAssignee $Identity } |
                     Where-Object { [string](Get-BridgeProp $_ "RoleAssigneeType" "") -eq "RoleAssignmentPolicy" })
                 foreach ($a in $assignments) { Invoke-BridgeRetry { $a | Remove-ManagementRoleAssignment } }
