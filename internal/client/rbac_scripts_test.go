@@ -146,7 +146,8 @@ func TestRoleAssignmentPolicyDefaultIsNotDeleted(t *testing.T) {
 // the one of Exchange, and a role that cannot be given back is named. A policy
 // that vanishes at the last step is still a success, but a not-found error from
 // anywhere else is an error (the roles come back), except a removal that answers
-// not-found after a retry: it was done by an earlier attempt and its role comes back too.
+// not-found after a retry: it was done by an earlier attempt and its role comes back too,
+// or a removal whose assignment is gone when read again after the last attempt (#72).
 func TestRoleAssignmentPolicyDeleteRestoresRoles(t *testing.T) {
 	out := runStub(t, "role_assignment_policy.ps1", "role_assignment_policy.ps1")
 	expectLines(t, out,
@@ -176,12 +177,44 @@ func TestRoleAssignmentPolicyDeleteRestoresRoles(t *testing.T) {
 		"retriedok calls: Remove MyBaseOptions; Remove MyTextMessaging; RemovePolicy TF-CI-InUse\n",
 		"retriedok exit: 0",
 		"retriedok timeout: True",
+		// Every attempt times out and Exchange removed the assignment during the
+		// first: the read after the last attempt finds it gone, so it counts as removed.
+		"lastgone calls: Remove MyBaseOptions; Remove MyTextMessaging; Add MyBaseOptions; Add MyTextMessaging\n",
+		"lastgone exit: 1",
+		"lastgone timeouts: 4",
+		"lastgoneok: {}",
+		"lastgoneok calls: Remove MyBaseOptions; Remove MyTextMessaging; RemovePolicy TF-CI-InUse\n",
+		"lastgoneok exit: 0",
+		"lastgoneok timeouts: 4",
+		// Nothing was removed: the assignment is still there, the role is not counted.
+		"RoleAssignmentPolicy Delete failed: The operation has timed out.",
+		"laststill calls: Remove MyBaseOptions; Add MyBaseOptions\n",
+		"laststill exit: 1",
+		"laststill timeouts: 4",
+		// The read fails: the role of the timed out removal is not counted, and the
+		// error shown is the one of the removal.
+		"lastreadfail calls: Remove MyBaseOptions; Remove MyTextMessaging; Add MyBaseOptions\n",
+		"lastreadfail exit: 1",
+		"lastreadfail timeouts: 4",
+		// The assignments have no Name: nothing to compare, the role is not counted.
+		"lastnoname calls: Remove MyBaseOptions; Remove MyTextMessaging; Add MyBaseOptions\n",
+		"lastnoname exit: 1",
+		"lastnoname timeouts: 4",
 	)
 	// expectLines only checks Contains: the message of Exchange for a policy that
-	// mailboxes use must come out of inuse, restorefail and retried, no other.
+	// mailboxes use must come out of inuse, restorefail, retried and lastgone, no other.
 	inUse := "RoleAssignmentPolicy Delete failed: ||Couldn't delete mailbox policy TF-CI-InUse because it is associated with users."
-	if n := strings.Count(out, inUse); n != 3 {
-		t.Errorf("message of a policy in use printed %d times, want 3 (inuse, restorefail, retried)", n)
+	if n := strings.Count(out, inUse); n != 4 {
+		t.Errorf("message of a policy in use printed %d times, want 4 (inuse, restorefail, retried, lastgone)", n)
+	}
+	// Same for the timeout: the stub prints it on its own line, so it must come out
+	// of laststill, lastreadfail and lastnoname, one each, and from no other scenario.
+	timedOut := "RoleAssignmentPolicy Delete failed: The operation has timed out."
+	if n := strings.Count(out, timedOut); n != 3 {
+		t.Errorf("timeout message printed %d times, want 3 (laststill, lastreadfail, lastnoname)", n)
+	}
+	if strings.Contains(out, "Get-ManagementRoleAssignment failed.") {
+		t.Errorf("the error of the read after the last attempt was shown, want the timeout of the removal:\n%s", out)
 	}
 }
 

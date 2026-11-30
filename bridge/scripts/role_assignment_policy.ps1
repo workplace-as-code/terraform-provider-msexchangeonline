@@ -107,9 +107,10 @@ try {
             # given back then, and the message of Exchange is still the error.
             # "Not found" means "already gone" only before anything is removed
             # (the first read) and for the removal of the policy itself; from
-            # any other call it is an error, and the roles come back. The one
-            # exception: a removal that answers "not found" after it was sent
-            # again (timeout) was done by an earlier attempt, so it counts as removed.
+            # any other call it is an error, and the roles come back. Two
+            # exceptions: a removal that answers "not found" after it was sent
+            # again (timeout) was done by an earlier attempt, and a removal whose
+            # assignment is gone when read after the last attempt: both count as removed.
             $refused = $false
             $notFoundIsGone = $true
             $removed = [System.Collections.Generic.List[string]]::new()
@@ -133,12 +134,31 @@ try {
                     # sees it (the text of Exchange contains "try again", which it would retry).
                     $tries = [ref]0
                     $missing = [ref]$null
-                    Invoke-BridgeRetry {
-                        $tries.Value++
-                        try { $a | Remove-ManagementRoleAssignment } catch {
-                            if (-not (Test-BridgeNotFound $_.Exception.Message)) { throw }
-                            if ($tries.Value -eq 1) { $missing.Value = $_ }
+                    # When the removal gives up (the last attempt timed out, or
+                    # any other error), Exchange may have done it: the assignments
+                    # are read again, and a removal whose assignment is gone counts
+                    # as done (it is given back later if the destroy fails). Still
+                    # there, or the read fails: the error of the removal stands,
+                    # never the one of the read.
+                    try {
+                        Invoke-BridgeRetry {
+                            $tries.Value++
+                            try { $a | Remove-ManagementRoleAssignment } catch {
+                                if (-not (Test-BridgeNotFound $_.Exception.Message)) { throw }
+                                if ($tries.Value -eq 1) { $missing.Value = $_ }
+                            }
                         }
+                    } catch {
+                        $failure = $_
+                        $assignmentName = [string](Get-BridgeProp $a "Name" "")
+                        if (-not $assignmentName) { throw $failure }
+                        try {
+                            $left = @(Invoke-BridgeRetry { Get-ManagementRoleAssignment -RoleAssignee $Identity } |
+                                Where-Object { [string](Get-BridgeProp $_ "Name" "") -eq $assignmentName })
+                        } catch {
+                            throw $failure
+                        }
+                        if ($left.Count -gt 0) { throw $failure }
                     }
                     if ($missing.Value) { throw $missing.Value }
                     if ($name) { $removed.Add($name) }
