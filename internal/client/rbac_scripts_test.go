@@ -195,6 +195,9 @@ func TestRoleAssignmentPolicyDeleteRestoresRoles(t *testing.T) {
 		"lastreadfail calls: Remove MyBaseOptions; Remove MyTextMessaging; Add MyBaseOptions\n",
 		"lastreadfail exit: 1",
 		"lastreadfail timeouts: 4",
+		// The assignments have no Name: nothing to compare, the role is not counted.
+		"lastnoname calls: Remove MyBaseOptions; Remove MyTextMessaging; Add MyBaseOptions\n",
+		"lastnoname exit: 1",
 	)
 	// expectLines only checks Contains: the message of Exchange for a policy that
 	// mailboxes use must come out of inuse, restorefail, retried and lastgone, no other.

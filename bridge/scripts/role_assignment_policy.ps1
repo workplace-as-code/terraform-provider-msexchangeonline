@@ -134,11 +134,12 @@ try {
                     # sees it (the text of Exchange contains "try again", which it would retry).
                     $tries = [ref]0
                     $missing = [ref]$null
-                    # After the last attempt timed out, Exchange may have done the
-                    # removal: the assignments are read again, and a removal whose
-                    # assignment is gone counts as done (it is given back later if
-                    # the destroy fails). Still there, or the read fails: the error
-                    # of the removal stands, never the one of the read.
+                    # When the removal gives up (the last attempt timed out, or
+                    # any other error), Exchange may have done it: the assignments
+                    # are read again, and a removal whose assignment is gone counts
+                    # as done (it is given back later if the destroy fails). Still
+                    # there, or the read fails: the error of the removal stands,
+                    # never the one of the read.
                     try {
                         Invoke-BridgeRetry {
                             $tries.Value++
