@@ -14,11 +14,16 @@ $global:FailRemoveAssignment = ""
 $global:FailRemoveAssignmentText = ""
 $global:FailTries = 0
 $global:FailNewAssignment = ""
-# The first removal of $TimeoutRole times out: after Exchange removed the
-# assignment ($TimeoutAfterRemoval) or before it did.
+# The first removal of $TimeoutRole times out (every removal with $TimeoutEvery):
+# after Exchange removed the assignment ($TimeoutAfterRemoval) or before it did.
+# $TimeoutCount counts the timeouts thrown. $FailReadAfterTimeout makes the
+# read of the assignments fail once a timeout was thrown.
 $global:TimeoutRole = ""
 $global:TimeoutAfterRemoval = $false
 $global:TimeoutThrown = $false
+$global:TimeoutEvery = $false
+$global:TimeoutCount = 0
+$global:FailReadAfterTimeout = ""
 # No real wait between the attempts of Invoke-BridgeRetry.
 function global:Start-Sleep { param([int]$Seconds) }
 function global:Get-RoleAssignmentPolicy {
@@ -40,6 +45,7 @@ function global:New-ManagementRoleAssignment {
 }
 function global:Get-ManagementRoleAssignment {
     param($RoleAssignee, $Role)
+    if ($global:FailReadAfterTimeout -and $global:TimeoutThrown) { throw $global:FailReadAfterTimeout }
     $roles = if ($Role) { @($Role) } else { @($global:Policy.AssignedRoles) }
     foreach ($r in $roles) {
         [pscustomobject]@{ Name = "$r-$RoleAssignee"; Role = $r; RoleAssigneeName = $RoleAssignee; RoleAssigneeType = "RoleAssignmentPolicy" }
@@ -56,9 +62,11 @@ function global:Remove-ManagementRoleAssignment {
     param([Parameter(ValueFromPipeline)]$InputObject, $Identity)
     process {
         $role = if ($InputObject) { $InputObject.Role } else { $Identity }
-        if ($role -eq $global:TimeoutRole -and -not $global:TimeoutThrown) {
+        if ($role -eq $global:TimeoutRole -and ($global:TimeoutEvery -or -not $global:TimeoutThrown)) {
             $global:TimeoutThrown = $true
-            if ($global:TimeoutAfterRemoval) {
+            $global:TimeoutCount++
+            # A later timed out call finds the assignment gone and records nothing.
+            if ($global:TimeoutAfterRemoval -and @($global:Policy.AssignedRoles) -contains $role) {
                 $global:Calls.Add("Remove $role")
                 $global:Policy.AssignedRoles = [string[]]@($global:Policy.AssignedRoles | Where-Object { $_ -ne $role })
             }
@@ -128,7 +136,7 @@ $global:LASTEXITCODE = 0
 
 # A destroy that Exchange refuses (a policy that mailboxes use) gives the
 # removed roles back, in the order they were removed. The text is the real one.
-function Test-Scenario($Name, $Remove = "", $Assign = "", $New = "", $AssignText = "", $TimeoutRole = "", $TimeoutAfterRemoval = $false) {
+function Test-Scenario($Name, $Remove = "", $Assign = "", $New = "", $AssignText = "", $TimeoutRole = "", $TimeoutAfterRemoval = $false, $TimeoutEvery = $false, $ReadFailText = "") {
     $null = & $Script -Action Create -Identity TF-CI-InUse -Values (ConvertTo-B64 @{ Roles = @("MyBaseOptions", "MyTextMessaging") })
     $global:Calls.Clear()
     $global:FailRemovePolicy = $Remove
@@ -139,12 +147,16 @@ function Test-Scenario($Name, $Remove = "", $Assign = "", $New = "", $AssignText
     $global:TimeoutRole = $TimeoutRole
     $global:TimeoutAfterRemoval = $TimeoutAfterRemoval
     $global:TimeoutThrown = $false
+    $global:TimeoutEvery = $TimeoutEvery
+    $global:TimeoutCount = 0
+    $global:FailReadAfterTimeout = $ReadFailText
     $global:LASTEXITCODE = 0
     "${Name}: " + (& $Script -Action Delete -Identity TF-CI-InUse 2>&1)
     "$Name calls: " + ($global:Calls -join "; ")
     "$Name exit: $LASTEXITCODE"
     "$Name tries: $($global:FailTries)"
     "$Name timeout: $($global:TimeoutThrown)"
+    "$Name timeouts: $($global:TimeoutCount)"
     $global:FailRemovePolicy = ""
     $global:FailRemoveAssignment = ""
     $global:FailRemoveAssignmentText = ""
@@ -152,6 +164,9 @@ function Test-Scenario($Name, $Remove = "", $Assign = "", $New = "", $AssignText
     $global:TimeoutRole = ""
     $global:TimeoutAfterRemoval = $false
     $global:TimeoutThrown = $false
+    $global:TimeoutEvery = $false
+    $global:TimeoutCount = 0
+    $global:FailReadAfterTimeout = ""
 }
 $inUse = "||Couldn't delete mailbox policy TF-CI-InUse because it is associated with users."
 Test-Scenario "inuse" -Remove $inUse
@@ -173,3 +188,15 @@ Test-Scenario "vanished" -Remove "The operation couldn't be performed because ob
 Test-Scenario "retried" -Remove $inUse -TimeoutRole "MyBaseOptions" -TimeoutAfterRemoval $true
 # A removal that timed out before Exchange processed it succeeds when sent again.
 Test-Scenario "retriedok" -TimeoutRole "MyBaseOptions" -TimeoutAfterRemoval $false
+# Every attempt at a role times out, and Exchange removed the assignment during
+# the first one: the role is read again after the last attempt, found gone, and
+# counted as removed, so it comes back when the policy cannot be removed.
+Test-Scenario "lastgone" -Remove $inUse -TimeoutRole "MyBaseOptions" -TimeoutAfterRemoval $true -TimeoutEvery $true
+# The same timeouts, and nothing else fails: the destroy succeeds, nothing comes back.
+Test-Scenario "lastgoneok" -TimeoutRole "MyBaseOptions" -TimeoutAfterRemoval $true -TimeoutEvery $true
+# Every attempt times out before Exchange removed anything: the assignment is
+# still there, the error is the timeout, and only the role removed before comes back.
+Test-Scenario "laststill" -TimeoutRole "MyTextMessaging" -TimeoutAfterRemoval $false -TimeoutEvery $true
+# The read after the last attempt fails: the error shown is the timeout of the
+# removal, and the role (removed, but this cannot be known) is not counted.
+Test-Scenario "lastreadfail" -TimeoutRole "MyTextMessaging" -TimeoutAfterRemoval $true -TimeoutEvery $true -ReadFailText "Get-ManagementRoleAssignment failed."
