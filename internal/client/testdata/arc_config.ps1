@@ -8,8 +8,8 @@ $global:Calls = [System.Collections.Generic.List[string]]::new()
 $global:Sealers = $null
 
 function global:Get-ArcConfig {
-    param($Identity)
-    if ($Identity -ne "Default") { throw "Identity must be Default" }
+    # No -Identity parameter, as on the real cmdlet: passing one fails to bind.
+    param()
     [pscustomobject]@{ Identity = "Default"; ArcTrustedSealers = $global:Sealers }
 }
 function global:Set-ArcConfig {

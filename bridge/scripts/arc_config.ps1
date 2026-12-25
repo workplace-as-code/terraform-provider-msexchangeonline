@@ -1,6 +1,7 @@
 # arc_config.ps1 - Get/Set-ArcConfig, the trusted ARC sealers of the organization.
 #
-# Same parameters as exo_object.ps1. -Identity is Default. The configuration
+# Same parameters as exo_object.ps1. -Identity is Default for Set-ArcConfig;
+# Get-ArcConfig has no -Identity. The configuration
 # always exists: it is never created or removed. Set-ArcConfig refuses an empty
 # list, a single space empties it. The sealers are read as one value or as a
 # list depending on the tenant: both are returned as a list of domains.
@@ -30,7 +31,7 @@ $ErrorActionPreference = "Stop"
 $splat = ConvertFrom-BridgeValues $Values
 
 function Read-BridgeArc {
-    $config = Invoke-BridgeRetry { @(Get-ArcConfig -Identity $Identity) | Select-Object -First 1 }
+    $config = Invoke-BridgeRetry { @(Get-ArcConfig) | Select-Object -First 1 }
     if ($null -eq $config) { throw "ArcConfig '$Identity' couldn't be found." }
     $sealers = @(Get-BridgeProp $config "ArcTrustedSealers" | Where-Object { $null -ne $_ } |
         ForEach-Object { $_.ToString() -split ',' } |

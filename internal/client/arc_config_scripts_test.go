@@ -3,8 +3,8 @@ package client
 import "testing"
 
 // TestArcConfigScript guards arc_config.ps1: the sealers are read whether
-// Exchange returns one comma-separated value or a list, the identity is always
-// Default, an empty list is sent as a single space, and nothing is written when
+// Exchange returns one comma-separated value or a list, Set-ArcConfig always gets the
+// identity Default and Get-ArcConfig none, an empty list is sent as a single space, and nothing is written when
 // the sealers are not configured.
 func TestArcConfigScript(t *testing.T) {
 	out := runStub(t, "arc_config.ps1", "arc_config.ps1")
