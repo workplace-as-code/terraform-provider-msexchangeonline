@@ -76,6 +76,7 @@ Get-SafeLinksPolicy
 Get-SafeLinksRule
 Get-ServicePrincipal
 Get-SharingPolicy
+Get-SmimeConfig
 Get-TenantAllowBlockListItems
 Get-TenantAllowBlockListSpoofItems
 Get-TransportConfig
@@ -221,6 +222,7 @@ Set-SafeLinksPolicy
 Set-SafeLinksRule
 Set-ServicePrincipal
 Set-SharingPolicy
+Set-SmimeConfig
 Set-TenantAllowBlockListItems
 Set-TenantAllowBlockListSpoofItems
 Set-TransportConfig

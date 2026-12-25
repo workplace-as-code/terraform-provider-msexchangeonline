@@ -253,14 +253,22 @@ echo '"1.00:00:00"' > "$store"
 write_and_restore addr attr v 04:00:00 1.00:00:00
 echo '""' > "$store"
 write_and_restore addr attr v user@contoso.com ""
+echo 'null' > "$store"
+terraform() {
+  case "$1" in
+    apply) for a in "$@"; do case "$a" in v=*) if [[ "${a#v=}" == "" ]]; then echo null > "$store"; else echo "\"${a#v=}\"" > "$store"; fi ;; esac; done; echo applied ;;
+    state) echo "    attr = $(cat "$store")" ;;
+  esac
+}
+write_and_restore addr attr v 2.5.4.3 ""
 rm -f "$store"
 `
 	out, err := exec.Command("bash", "-c", harness).CombinedOutput()
 	if err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
-	if n := strings.Count(string(out), "PASS addr.attr changed and restored"); n != 2 {
-		t.Errorf("want 2 passes, got %d:\n%s", n, out)
+	if n := strings.Count(string(out), "PASS addr.attr changed and restored"); n != 3 {
+		t.Errorf("want 3 passes, got %d:\n%s", n, out)
 	}
 }
 

@@ -50,6 +50,150 @@ variable "arc_trusted_sealers" {
   default     = null
 }
 
+variable "smime_owa_allow_user_choice_of_signing_certificate" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = bool
+  default     = null
+}
+
+variable "smime_owa_always_encrypt" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = bool
+  default     = null
+}
+
+variable "smime_owa_always_sign" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = bool
+  default     = null
+}
+
+variable "smime_owa_bcc_encrypted_email_forking" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = number
+  default     = null
+}
+
+variable "smime_owa_check_crl_on_send" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = bool
+  default     = null
+}
+
+variable "smime_owa_clear_sign" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = bool
+  default     = null
+}
+
+variable "smime_owa_crl_connection_timeout" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = number
+  default     = null
+}
+
+variable "smime_owa_crl_retrieval_timeout" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = number
+  default     = null
+}
+
+variable "smime_owa_disable_crl_check" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = bool
+  default     = null
+}
+
+variable "smime_owa_dl_expansion_timeout" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = number
+  default     = null
+}
+
+variable "smime_owa_encryption_algorithms" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = string
+  default     = null
+}
+
+variable "smime_owa_encrypt_temporary_buffers" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = bool
+  default     = null
+}
+
+variable "smime_owa_force_smime_client_upgrade" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = bool
+  default     = null
+}
+
+variable "smime_owa_include_certificate_chain_and_root_certificate" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = bool
+  default     = null
+}
+
+variable "smime_owa_include_certificate_chain_without_root_certificate" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = bool
+  default     = null
+}
+
+variable "smime_owa_include_smime_capabilities_in_message" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = bool
+  default     = null
+}
+
+variable "smime_owa_only_use_smart_card" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = bool
+  default     = null
+}
+
+variable "smime_owa_sender_certificate_attributes_to_display" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = string
+  default     = null
+}
+
+variable "smime_owa_signed_email_certificate_inclusion" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = bool
+  default     = null
+}
+
+variable "smime_owa_signing_algorithms" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = string
+  default     = null
+}
+
+variable "smime_owa_triple_wrap_signed_encrypted_mail" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = bool
+  default     = null
+}
+
+variable "smime_owa_use_key_identifier" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = bool
+  default     = null
+}
+
+variable "smime_owa_use_secondary_proxies_when_finding_certificates" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = bool
+  default     = null
+}
+
+variable "smime_no_sign_on_reply" {
+  description = "Set by test/run.sh to test a write to the S/MIME settings, then to restore them. null leaves it unmanaged."
+  type        = bool
+  default     = null
+}
+
 variable "activesync_admin_mail_recipients" {
   description = "Set by test/run.sh to test a write to the ActiveSync settings, then to restore them. null leaves them unmanaged."
   type        = list(string)
@@ -251,6 +395,38 @@ import {
 
 resource "msexchangeonline_arc_config" "this" {
   trusted_sealers = var.arc_trusted_sealers
+}
+
+import {
+  to = msexchangeonline_smime_config.this
+  id = "default"
+}
+
+resource "msexchangeonline_smime_config" "this" {
+  owa_allow_user_choice_of_signing_certificate           = var.smime_owa_allow_user_choice_of_signing_certificate
+  owa_always_encrypt                                     = var.smime_owa_always_encrypt
+  owa_always_sign                                        = var.smime_owa_always_sign
+  owa_bcc_encrypted_email_forking                        = var.smime_owa_bcc_encrypted_email_forking
+  owa_check_crl_on_send                                  = var.smime_owa_check_crl_on_send
+  owa_clear_sign                                         = var.smime_owa_clear_sign
+  owa_crl_connection_timeout                             = var.smime_owa_crl_connection_timeout
+  owa_crl_retrieval_timeout                              = var.smime_owa_crl_retrieval_timeout
+  owa_disable_crl_check                                  = var.smime_owa_disable_crl_check
+  owa_dl_expansion_timeout                               = var.smime_owa_dl_expansion_timeout
+  owa_encryption_algorithms                              = var.smime_owa_encryption_algorithms
+  owa_encrypt_temporary_buffers                          = var.smime_owa_encrypt_temporary_buffers
+  owa_force_smime_client_upgrade                         = var.smime_owa_force_smime_client_upgrade
+  owa_include_certificate_chain_and_root_certificate     = var.smime_owa_include_certificate_chain_and_root_certificate
+  owa_include_certificate_chain_without_root_certificate = var.smime_owa_include_certificate_chain_without_root_certificate
+  owa_include_smime_capabilities_in_message              = var.smime_owa_include_smime_capabilities_in_message
+  owa_only_use_smart_card                                = var.smime_owa_only_use_smart_card
+  owa_sender_certificate_attributes_to_display           = var.smime_owa_sender_certificate_attributes_to_display
+  owa_signed_email_certificate_inclusion                 = var.smime_owa_signed_email_certificate_inclusion
+  owa_signing_algorithms                                 = var.smime_owa_signing_algorithms
+  owa_triple_wrap_signed_encrypted_mail                  = var.smime_owa_triple_wrap_signed_encrypted_mail
+  owa_use_key_identifier                                 = var.smime_owa_use_key_identifier
+  owa_use_secondary_proxies_when_finding_certificates    = var.smime_owa_use_secondary_proxies_when_finding_certificates
+  no_sign_on_reply                                       = var.smime_no_sign_on_reply
 }
 
 import {

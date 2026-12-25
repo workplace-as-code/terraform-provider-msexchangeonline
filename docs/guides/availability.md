@@ -86,6 +86,7 @@ New Exchange Online tenants must be customized once before custom policies can b
 
 | Resource | Notes |
 |---|---|
+| [`msexchangeonline_smime_config`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/smime_config) | Singleton: S/MIME settings of Outlook on the web; the CA certificate store is not managed |
 | [`msexchangeonline_irm_configuration`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/irm_configuration) | Singleton: Microsoft Purview Message Encryption and IRM decryption settings; needs a license with Microsoft Purview Message Encryption, such as Microsoft 365 E3 or E5 |
 | [`msexchangeonline_ome_configuration`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/ome_configuration) | Branding templates: the default one is adopted; custom templates need Advanced Message Encryption (Microsoft 365 E5 or the add-on) |
 
@@ -104,7 +105,7 @@ These resources need the **Role Management** role, which lets the app grant itse
 
 ## Data sources
 
-Every resource has a data source of the same name, which reads an object without managing it, except `msexchangeonline_activesync_device_access_rule`, `msexchangeonline_activesync_organization_settings`, `msexchangeonline_admin_audit_log_config`, `msexchangeonline_application_access_policy`, `msexchangeonline_arc_config`, `msexchangeonline_external_in_outlook`, `msexchangeonline_hosted_connection_filter_policy`, `msexchangeonline_irm_configuration`, `msexchangeonline_management_role`, `msexchangeonline_management_role_assignment`, `msexchangeonline_tenant_allow_block_list_item` and `msexchangeonline_transport_config`.
+Every resource has a data source of the same name, which reads an object without managing it, except `msexchangeonline_activesync_device_access_rule`, `msexchangeonline_activesync_organization_settings`, `msexchangeonline_admin_audit_log_config`, `msexchangeonline_application_access_policy`, `msexchangeonline_arc_config`, `msexchangeonline_external_in_outlook`, `msexchangeonline_hosted_connection_filter_policy`, `msexchangeonline_irm_configuration`, `msexchangeonline_management_role`, `msexchangeonline_management_role_assignment`, `msexchangeonline_smime_config`, `msexchangeonline_tenant_allow_block_list_item` and `msexchangeonline_transport_config`.
 
 These data sources have no resource:
 
@@ -118,7 +119,7 @@ These data sources have no resource:
 
 ## Singletons
 
-Tenant-wide settings (`organization_config`, `transport_config`, `hosted_connection_filter_policy`, `external_in_outlook`, `arc_config`, `admin_audit_log_config`, `activesync_organization_settings`, `irm_configuration`, `quarantine_global_settings`, `report_submission_policy`) always exist. Creating the resource adopts the current settings, and destroying it only removes it from Terraform state. Only the attributes set in the configuration are managed: the others keep their current value. Use an `import` block to start from the current settings:
+Tenant-wide settings (`organization_config`, `transport_config`, `hosted_connection_filter_policy`, `external_in_outlook`, `arc_config`, `smime_config`, `admin_audit_log_config`, `activesync_organization_settings`, `irm_configuration`, `quarantine_global_settings`, `report_submission_policy`) always exist. Creating the resource adopts the current settings, and destroying it only removes it from Terraform state. Only the attributes set in the configuration are managed: the others keep their current value. Use an `import` block to start from the current settings:
 
 ```terraform
 import {

@@ -276,6 +276,7 @@ KEEP=(
   "msexchangeonline_hosted_connection_filter_policy.this"
   "msexchangeonline_external_in_outlook.this"
   "msexchangeonline_arc_config.this"
+  "msexchangeonline_smime_config.this"
   "msexchangeonline_quarantine_global_settings.this"
   "msexchangeonline_report_submission_policy.this"
   "msexchangeonline_transport_config.this"
@@ -392,6 +393,8 @@ write_and_restore() {
   terraform apply -auto-approve -no-color -var phase=update -var "$var=$original" | tail -1
   current="$(state_value "$addr" "$attr")"
   current="${current#\"}"; current="${current%\"}"
+  # An empty string is stored as null by the provider: state show prints null.
+  [[ "$current" != null || -n "$original" ]] || current=""
   [[ "$current" == "$original" ]] || fail "$addr.$attr was not restored"
   pass "$addr.$attr changed and restored"
 }
@@ -488,6 +491,61 @@ if [[ "$(state_length msexchangeonline_arc_config.this trusted_sealers)" == 0 ]]
 else
   info "Skipped ARC sealers: the tenant already trusts sealers"
 fi
+write_and_restore msexchangeonline_smime_config.this owa_allow_user_choice_of_signing_certificate \
+  smime_owa_allow_user_choice_of_signing_certificate "$([[ "$(state_value msexchangeonline_smime_config.this owa_allow_user_choice_of_signing_certificate)" == true ]] && echo false || echo true)" "$(state_value msexchangeonline_smime_config.this owa_allow_user_choice_of_signing_certificate)"
+write_and_restore msexchangeonline_smime_config.this owa_always_encrypt \
+  smime_owa_always_encrypt "$([[ "$(state_value msexchangeonline_smime_config.this owa_always_encrypt)" == true ]] && echo false || echo true)" "$(state_value msexchangeonline_smime_config.this owa_always_encrypt)"
+write_and_restore msexchangeonline_smime_config.this owa_always_sign \
+  smime_owa_always_sign "$([[ "$(state_value msexchangeonline_smime_config.this owa_always_sign)" == true ]] && echo false || echo true)" "$(state_value msexchangeonline_smime_config.this owa_always_sign)"
+orig="$(state_value msexchangeonline_smime_config.this owa_bcc_encrypted_email_forking)"
+write_and_restore msexchangeonline_smime_config.this owa_bcc_encrypted_email_forking \
+  smime_owa_bcc_encrypted_email_forking "$(( orig == 0 ? 1 : 0 ))" "$orig"
+write_and_restore msexchangeonline_smime_config.this owa_check_crl_on_send \
+  smime_owa_check_crl_on_send "$([[ "$(state_value msexchangeonline_smime_config.this owa_check_crl_on_send)" == true ]] && echo false || echo true)" "$(state_value msexchangeonline_smime_config.this owa_check_crl_on_send)"
+write_and_restore msexchangeonline_smime_config.this owa_clear_sign \
+  smime_owa_clear_sign "$([[ "$(state_value msexchangeonline_smime_config.this owa_clear_sign)" == true ]] && echo false || echo true)" "$(state_value msexchangeonline_smime_config.this owa_clear_sign)"
+orig="$(state_value msexchangeonline_smime_config.this owa_crl_connection_timeout)"
+write_and_restore msexchangeonline_smime_config.this owa_crl_connection_timeout \
+  smime_owa_crl_connection_timeout "$(( orig + 1 ))" "$orig"
+orig="$(state_value msexchangeonline_smime_config.this owa_crl_retrieval_timeout)"
+write_and_restore msexchangeonline_smime_config.this owa_crl_retrieval_timeout \
+  smime_owa_crl_retrieval_timeout "$(( orig + 1 ))" "$orig"
+write_and_restore msexchangeonline_smime_config.this owa_disable_crl_check \
+  smime_owa_disable_crl_check "$([[ "$(state_value msexchangeonline_smime_config.this owa_disable_crl_check)" == true ]] && echo false || echo true)" "$(state_value msexchangeonline_smime_config.this owa_disable_crl_check)"
+orig="$(state_value msexchangeonline_smime_config.this owa_dl_expansion_timeout)"
+write_and_restore msexchangeonline_smime_config.this owa_dl_expansion_timeout \
+  smime_owa_dl_expansion_timeout "$(( orig + 1 ))" "$orig"
+orig="$(state_string msexchangeonline_smime_config.this owa_encryption_algorithms | sed 's/^null$//')"
+write_and_restore msexchangeonline_smime_config.this owa_encryption_algorithms \
+  smime_owa_encryption_algorithms '660E;6610' "$orig"
+write_and_restore msexchangeonline_smime_config.this owa_encrypt_temporary_buffers \
+  smime_owa_encrypt_temporary_buffers "$([[ "$(state_value msexchangeonline_smime_config.this owa_encrypt_temporary_buffers)" == true ]] && echo false || echo true)" "$(state_value msexchangeonline_smime_config.this owa_encrypt_temporary_buffers)"
+write_and_restore msexchangeonline_smime_config.this owa_force_smime_client_upgrade \
+  smime_owa_force_smime_client_upgrade "$([[ "$(state_value msexchangeonline_smime_config.this owa_force_smime_client_upgrade)" == true ]] && echo false || echo true)" "$(state_value msexchangeonline_smime_config.this owa_force_smime_client_upgrade)"
+write_and_restore msexchangeonline_smime_config.this owa_include_certificate_chain_and_root_certificate \
+  smime_owa_include_certificate_chain_and_root_certificate "$([[ "$(state_value msexchangeonline_smime_config.this owa_include_certificate_chain_and_root_certificate)" == true ]] && echo false || echo true)" "$(state_value msexchangeonline_smime_config.this owa_include_certificate_chain_and_root_certificate)"
+write_and_restore msexchangeonline_smime_config.this owa_include_certificate_chain_without_root_certificate \
+  smime_owa_include_certificate_chain_without_root_certificate "$([[ "$(state_value msexchangeonline_smime_config.this owa_include_certificate_chain_without_root_certificate)" == true ]] && echo false || echo true)" "$(state_value msexchangeonline_smime_config.this owa_include_certificate_chain_without_root_certificate)"
+write_and_restore msexchangeonline_smime_config.this owa_include_smime_capabilities_in_message \
+  smime_owa_include_smime_capabilities_in_message "$([[ "$(state_value msexchangeonline_smime_config.this owa_include_smime_capabilities_in_message)" == true ]] && echo false || echo true)" "$(state_value msexchangeonline_smime_config.this owa_include_smime_capabilities_in_message)"
+write_and_restore msexchangeonline_smime_config.this owa_only_use_smart_card \
+  smime_owa_only_use_smart_card "$([[ "$(state_value msexchangeonline_smime_config.this owa_only_use_smart_card)" == true ]] && echo false || echo true)" "$(state_value msexchangeonline_smime_config.this owa_only_use_smart_card)"
+orig="$(state_string msexchangeonline_smime_config.this owa_sender_certificate_attributes_to_display | sed 's/^null$//')"
+write_and_restore msexchangeonline_smime_config.this owa_sender_certificate_attributes_to_display \
+  smime_owa_sender_certificate_attributes_to_display '2.5.4.3' "$orig"
+write_and_restore msexchangeonline_smime_config.this owa_signed_email_certificate_inclusion \
+  smime_owa_signed_email_certificate_inclusion "$([[ "$(state_value msexchangeonline_smime_config.this owa_signed_email_certificate_inclusion)" == true ]] && echo false || echo true)" "$(state_value msexchangeonline_smime_config.this owa_signed_email_certificate_inclusion)"
+orig="$(state_string msexchangeonline_smime_config.this owa_signing_algorithms | sed 's/^null$//')"
+write_and_restore msexchangeonline_smime_config.this owa_signing_algorithms \
+  smime_owa_signing_algorithms '800C;8004' "$orig"
+write_and_restore msexchangeonline_smime_config.this owa_triple_wrap_signed_encrypted_mail \
+  smime_owa_triple_wrap_signed_encrypted_mail "$([[ "$(state_value msexchangeonline_smime_config.this owa_triple_wrap_signed_encrypted_mail)" == true ]] && echo false || echo true)" "$(state_value msexchangeonline_smime_config.this owa_triple_wrap_signed_encrypted_mail)"
+write_and_restore msexchangeonline_smime_config.this owa_use_key_identifier \
+  smime_owa_use_key_identifier "$([[ "$(state_value msexchangeonline_smime_config.this owa_use_key_identifier)" == true ]] && echo false || echo true)" "$(state_value msexchangeonline_smime_config.this owa_use_key_identifier)"
+write_and_restore msexchangeonline_smime_config.this owa_use_secondary_proxies_when_finding_certificates \
+  smime_owa_use_secondary_proxies_when_finding_certificates "$([[ "$(state_value msexchangeonline_smime_config.this owa_use_secondary_proxies_when_finding_certificates)" == true ]] && echo false || echo true)" "$(state_value msexchangeonline_smime_config.this owa_use_secondary_proxies_when_finding_certificates)"
+write_and_restore msexchangeonline_smime_config.this no_sign_on_reply \
+  smime_no_sign_on_reply "$([[ "$(state_value msexchangeonline_smime_config.this no_sign_on_reply)" == true ]] && echo false || echo true)" "$(state_value msexchangeonline_smime_config.this no_sign_on_reply)"
 pop="$(state_value msexchangeonline_cas_mailbox_plan.enterprise pop_enabled)"
 write_and_restore msexchangeonline_cas_mailbox_plan.enterprise pop_enabled \
   cas_mailbox_plan_pop_enabled "$([[ "$pop" == true ]] && echo false || echo true)" "$pop"
@@ -676,7 +734,7 @@ echo "  Resources created, updated, imported and destroyed: ${#CREATED[@]}"
 echo "  Imported read-only: organization_config"
 echo "  Adopted on create, forgotten on destroy: accepted_domain"
 echo "  Adopted with a minimal configuration, no change planned: remote_domain, hosted_content_filter_policy and mobile_device_mailbox_policy Default"
-echo "  Written and restored: quarantine_global_settings, transport_config, hosted_connection_filter_policy, external_in_outlook, arc_config, activesync_organization_settings, mailbox plans"
+echo "  Written and restored: quarantine_global_settings, transport_config, hosted_connection_filter_policy, external_in_outlook, arc_config, smime_config, activesync_organization_settings, mailbox plans"
 [[ -z "${APP_POLICY:-}" ]] && echo "  Skipped:          application_access_policy (set TF_VAR_test_mail_enabled_group and TF_VAR_test_app_id)"
 if [[ -n "${TF_VAR_test_mailbox:-}" ]]; then
   echo "  Data sources:     accepted_domain, accepted_domains, organization_config, mailbox, and the policies"

@@ -57,7 +57,7 @@ A role group that holds only the management roles that contain the cmdlets the p
 | **E-Mail Address Policies** | `*-EmailAddressPolicy` |
 | **Information Rights Management** | `*-IRMConfiguration` |
 | **Journaling** | `*-JournalRule`, `Get-Recipient` |
-| **Organization Configuration** | `*-ApplicationAccessPolicy`, `*-ExternalInOutlook`, `*-OrganizationConfig` |
+| **Organization Configuration** | `*-ApplicationAccessPolicy`, `*-ExternalInOutlook`, `*-OrganizationConfig`, `*-SmimeConfig` |
 | **Organization Transport Settings** | `*-IntraOrganizationConnector`, `*-TransportConfig` |
 | **Recipient Policies** | `*-MobileDeviceMailboxPolicy`, `*-OwaMailboxPolicy` |
 | **Remote and Accepted Domains** | `*-AcceptedDomain`, `*-InboundConnector`, `*-OnPremisesOrganization`, `*-OutboundConnector`, `*-RemoteDomain` |
