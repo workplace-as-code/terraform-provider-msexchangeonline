@@ -44,6 +44,12 @@ variable "external_tag_allow_list" {
   default     = null
 }
 
+variable "arc_trusted_sealers" {
+  description = "Set by test/run.sh to test a write to the trusted ARC sealers, then to restore them. null leaves them unmanaged."
+  type        = set(string)
+  default     = null
+}
+
 variable "activesync_admin_mail_recipients" {
   description = "Set by test/run.sh to test a write to the ActiveSync settings, then to restore them. null leaves them unmanaged."
   type        = list(string)
@@ -236,6 +242,15 @@ import {
 
 resource "msexchangeonline_external_in_outlook" "this" {
   allow_list = var.external_tag_allow_list
+}
+
+import {
+  to = msexchangeonline_arc_config.this
+  id = "Default"
+}
+
+resource "msexchangeonline_arc_config" "this" {
+  trusted_sealers = var.arc_trusted_sealers
 }
 
 import {

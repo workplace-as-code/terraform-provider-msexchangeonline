@@ -29,6 +29,7 @@ Get-AdminAuditLogConfig
 Get-AntiPhishPolicy
 Get-AntiPhishRule
 Get-ApplicationAccessPolicy
+Get-ArcConfig
 Get-CASMailboxPlan
 Get-DkimSigningConfig
 Get-EOPProtectionPolicyRule
@@ -178,6 +179,7 @@ Set-AdminAuditLogConfig
 Set-AntiPhishPolicy
 Set-AntiPhishRule
 Set-ApplicationAccessPolicy
+Set-ArcConfig
 Set-CASMailboxPlan
 Set-DkimSigningConfig
 Set-EOPProtectionPolicyRule

@@ -92,6 +92,7 @@ Set-AddressBookPolicy RoomList
 Set-AddressList DisplayName
 Set-AddressList RecipientFilter
 Set-AdminAuditLogConfig UnifiedAuditLogIngestionEnabled
+Set-ArcConfig ArcTrustedSealers
 Set-CASMailboxPlan ActiveSyncEnabled
 Set-CASMailboxPlan EwsEnabled
 Set-CASMailboxPlan ImapEnabled

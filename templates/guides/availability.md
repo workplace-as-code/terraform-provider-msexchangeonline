@@ -21,6 +21,7 @@ See the [Authentication guide](https://registry.terraform.io/providers/workplace
 | [`msexchangeonline_inbound_connector`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/inbound_connector) |  |
 | [`msexchangeonline_outbound_connector`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/outbound_connector) |  |
 | [`msexchangeonline_transport_config`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/transport_config) | Singleton: SMTP AUTH, reply-all storm protection, ... |
+| [`msexchangeonline_arc_config`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/arc_config) | Singleton: the trusted ARC sealers |
 | [`msexchangeonline_dkim_signing_config`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/dkim_signing_config) | Needs a custom domain and its DNS records (not covered by the integration tests) |
 | [`msexchangeonline_journal_rule`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/journal_rule) | Needs `journaling_report_ndr_to` on `msexchangeonline_transport_config` first |
 
@@ -103,7 +104,7 @@ These resources need the **Role Management** role, which lets the app grant itse
 
 ## Data sources
 
-Every resource has a data source of the same name, which reads an object without managing it, except `msexchangeonline_activesync_device_access_rule`, `msexchangeonline_activesync_organization_settings`, `msexchangeonline_admin_audit_log_config`, `msexchangeonline_application_access_policy`, `msexchangeonline_external_in_outlook`, `msexchangeonline_hosted_connection_filter_policy`, `msexchangeonline_irm_configuration`, `msexchangeonline_management_role`, `msexchangeonline_management_role_assignment`, `msexchangeonline_tenant_allow_block_list_item` and `msexchangeonline_transport_config`.
+Every resource has a data source of the same name, which reads an object without managing it, except `msexchangeonline_activesync_device_access_rule`, `msexchangeonline_activesync_organization_settings`, `msexchangeonline_admin_audit_log_config`, `msexchangeonline_application_access_policy`, `msexchangeonline_arc_config`, `msexchangeonline_external_in_outlook`, `msexchangeonline_hosted_connection_filter_policy`, `msexchangeonline_irm_configuration`, `msexchangeonline_management_role`, `msexchangeonline_management_role_assignment`, `msexchangeonline_tenant_allow_block_list_item` and `msexchangeonline_transport_config`.
 
 These data sources have no resource:
 
@@ -117,7 +118,7 @@ These data sources have no resource:
 
 ## Singletons
 
-Tenant-wide settings (`organization_config`, `transport_config`, `hosted_connection_filter_policy`, `external_in_outlook`, `admin_audit_log_config`, `activesync_organization_settings`, `irm_configuration`, `quarantine_global_settings`, `report_submission_policy`) always exist. Creating the resource adopts the current settings, and destroying it only removes it from Terraform state. Only the attributes set in the configuration are managed: the others keep their current value. Use an `import` block to start from the current settings:
+Tenant-wide settings (`organization_config`, `transport_config`, `hosted_connection_filter_policy`, `external_in_outlook`, `arc_config`, `admin_audit_log_config`, `activesync_organization_settings`, `irm_configuration`, `quarantine_global_settings`, `report_submission_policy`) always exist. Creating the resource adopts the current settings, and destroying it only removes it from Terraform state. Only the attributes set in the configuration are managed: the others keep their current value. Use an `import` block to start from the current settings:
 
 ```terraform
 import {

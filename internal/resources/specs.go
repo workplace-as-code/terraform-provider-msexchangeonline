@@ -53,6 +53,17 @@ var objectSpecs = []objectSpec{
 		},
 	},
 	{
+		typeName:    "arc_config",
+		noun:        "ArcConfig",
+		script:      "arc_config.ps1",
+		singleton:   true,
+		identity:    "Default",
+		description: "Manages the trusted Authenticated Received Chain (ARC) sealers of the organization: the services that modify messages in transit and whose original authentication results Exchange Online then trusts",
+		fields: []field{
+			setAttr("trusted_sealers", "ArcTrustedSealers", "Domains of the trusted ARC sealers, as shown in the `d` tag of the `ARC-Seal` header. These are the domains of the sealing services, not of senders."),
+		},
+	},
+	{
 		typeName:    "transport_config",
 		noun:        "TransportConfig",
 		singleton:   true,

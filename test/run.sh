@@ -275,6 +275,7 @@ KEEP=(
   "msexchangeonline_organization_config.this"
   "msexchangeonline_hosted_connection_filter_policy.this"
   "msexchangeonline_external_in_outlook.this"
+  "msexchangeonline_arc_config.this"
   "msexchangeonline_quarantine_global_settings.this"
   "msexchangeonline_report_submission_policy.this"
   "msexchangeonline_transport_config.this"
@@ -481,6 +482,12 @@ if [[ "$(state_value msexchangeonline_external_in_outlook.this allow_list)" != *
 else
   info "Skipped External tag: the tenant already has an allow list"
 fi
+if [[ "$(state_length msexchangeonline_arc_config.this trusted_sealers)" == 0 ]]; then
+  write_and_restore msexchangeonline_arc_config.this trusted_sealers \
+    arc_trusted_sealers '["tf-ci-test.example"]' '[]'
+else
+  info "Skipped ARC sealers: the tenant already trusts sealers"
+fi
 pop="$(state_value msexchangeonline_cas_mailbox_plan.enterprise pop_enabled)"
 write_and_restore msexchangeonline_cas_mailbox_plan.enterprise pop_enabled \
   cas_mailbox_plan_pop_enabled "$([[ "$pop" == true ]] && echo false || echo true)" "$pop"
@@ -669,7 +676,7 @@ echo "  Resources created, updated, imported and destroyed: ${#CREATED[@]}"
 echo "  Imported read-only: organization_config"
 echo "  Adopted on create, forgotten on destroy: accepted_domain"
 echo "  Adopted with a minimal configuration, no change planned: remote_domain, hosted_content_filter_policy and mobile_device_mailbox_policy Default"
-echo "  Written and restored: quarantine_global_settings, transport_config, hosted_connection_filter_policy, external_in_outlook, activesync_organization_settings, mailbox plans"
+echo "  Written and restored: quarantine_global_settings, transport_config, hosted_connection_filter_policy, external_in_outlook, arc_config, activesync_organization_settings, mailbox plans"
 [[ -z "${APP_POLICY:-}" ]] && echo "  Skipped:          application_access_policy (set TF_VAR_test_mail_enabled_group and TF_VAR_test_app_id)"
 if [[ -n "${TF_VAR_test_mailbox:-}" ]]; then
   echo "  Data sources:     accepted_domain, accepted_domains, organization_config, mailbox, and the policies"
