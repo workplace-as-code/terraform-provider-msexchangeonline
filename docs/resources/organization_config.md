@@ -30,6 +30,7 @@ resource "msexchangeonline_organization_config" "org" {
 ### Optional
 
 - `audit_disabled` (Boolean) Disable mailbox audit logging for all mailboxes in the organization. `false` means auditing is on.
+- `default_authentication_policy` (String) Name of the authentication policy (`msexchangeonline_authentication_policy`) that applies to every user without a policy of their own. An empty string leaves the organization without a default policy.
 - `focused_inbox_on` (Boolean) Enable the Focused Inbox feature for all users in the organization.
 - `mail_tips_all_tips_enabled` (Boolean) Enable MailTips for the organization. When `false`, all MailTips are disabled regardless of individual settings.
 - `mail_tips_external_recipients_tips_enabled` (Boolean) Show a MailTip when composing a message to external recipients.

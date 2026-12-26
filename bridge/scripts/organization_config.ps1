@@ -22,7 +22,8 @@ param(
     [string]$MailTipsExternalRecipientsTipsEnabled = "",
     [string]$MailTipsLargeAudienceThreshold     = "",
     [string]$MessageRecallEnabled               = "",
-    [string]$OAuth2ClientProfileEnabled         = ""
+    [string]$OAuth2ClientProfileEnabled         = "",
+    [string]$DefaultAuthenticationPolicy        = ""
 )
 
 Set-StrictMode -Version Latest
@@ -41,6 +42,17 @@ function ConvertTo-Bytes {
     param($Value)
     if ($null -eq $Value -or $Value.ToString() -eq "Unlimited") { return -1 }
     return [int64]$Value.ToBytes()
+}
+
+# DefaultAuthenticationPolicy is an identity (distinguished name or name) or empty.
+function Get-DefaultAuthenticationPolicyName {
+    param($Config)
+    $value = Get-PropSafe $Config 'DefaultAuthenticationPolicy'
+    if ($null -eq $value -or "$value" -eq "") { return "" }
+    # The property holds an identity; the policy name is its last segment.
+    $text = "$value"
+    if ($text -match '^CN=([^,]+),') { return $Matches[1] }
+    return ($text -split '/')[-1]
 }
 
 function Read-Config {
@@ -63,6 +75,7 @@ function Read-Config {
         MailTipsLargeAudienceThreshold        = [int](Get-PropSafe $config 'MailTipsLargeAudienceThreshold' 25)
         MessageRecallEnabled                  = [bool](Get-PropSafe $config 'MessageRecallEnabled' $true)
         OAuth2ClientProfileEnabled            = [bool](Get-PropSafe $config 'OAuth2ClientProfileEnabled' $true)
+        DefaultAuthenticationPolicy           = Get-DefaultAuthenticationPolicyName $config
     } | ConvertTo-Json -Compress
 }
 
@@ -86,6 +99,11 @@ switch ($Action) {
         }
         if ($MessageRecallEnabled -ne "")   { $params["MessageRecallEnabled"]   = ($MessageRecallEnabled -eq "true") }
         if ($OAuth2ClientProfileEnabled -ne "") { $params["OAuth2ClientProfileEnabled"] = ($OAuth2ClientProfileEnabled -eq "true") }
+
+        # An empty value removes the default policy ($null), a name sets it.
+        if ($PSBoundParameters.ContainsKey("DefaultAuthenticationPolicy")) {
+            $params["DefaultAuthenticationPolicy"] = if ($DefaultAuthenticationPolicy -eq "") { $null } else { $DefaultAuthenticationPolicy }
+        }
 
         # FocusedInboxOn is a tenant-wide override — only set if explicitly provided
         if ($FocusedInboxOn -ne "") { $params["FocusedInboxOn"] = ($FocusedInboxOn -eq "true") }

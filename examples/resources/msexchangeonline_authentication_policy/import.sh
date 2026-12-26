@@ -1,0 +1,1 @@
+terraform import msexchangeonline_authentication_policy.example "Block Basic authentication"

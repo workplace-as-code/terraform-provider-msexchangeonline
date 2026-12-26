@@ -336,3 +336,15 @@ data "msexchangeonline_report_submission_policy" "this" {
     }
   }
 }
+
+data "msexchangeonline_authentication_policy" "test" {
+  name       = msexchangeonline_authentication_policy.test.name
+  depends_on = [msexchangeonline_authentication_policy.test]
+
+  lifecycle {
+    postcondition {
+      condition     = self.id == msexchangeonline_authentication_policy.test.id
+      error_message = "The data source read another object than the test one."
+    }
+  }
+}

@@ -69,6 +69,7 @@ New Exchange Online tenants must be customized once before custom policies can b
 | [`msexchangeonline_activesync_device_access_rule`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/activesync_device_access_rule) | Allow, block or quarantine devices by type, model or OS |
 | [`msexchangeonline_email_address_policy`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/email_address_policy) | Microsoft 365 Groups only |
 | [`msexchangeonline_retention_policy`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/retention_policy) | Messaging records management |
+| [`msexchangeonline_authentication_policy`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/authentication_policy) |  |
 | [`msexchangeonline_retention_policy_tag`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/retention_policy_tag) |  |
 | [`msexchangeonline_application_access_policy`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/application_access_policy) | Limits the mailboxes a Microsoft Graph app can access |
 | [`msexchangeonline_sharing_policy`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/sharing_policy) | Calendar and contact sharing with external domains |

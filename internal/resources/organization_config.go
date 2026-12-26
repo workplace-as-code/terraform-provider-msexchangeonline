@@ -35,6 +35,7 @@ type organizationConfigModel struct {
 	MailTipsLargeAudienceThreshold        types.Int64  `tfsdk:"mail_tips_large_audience_threshold"`
 	MessageRecallEnabled                  types.Bool   `tfsdk:"message_recall_enabled"`
 	OAuth2ClientProfileEnabled            types.Bool   `tfsdk:"oauth2_client_profile_enabled"`
+	DefaultAuthenticationPolicy           types.String `tfsdk:"default_authentication_policy"`
 }
 
 type organizationConfigAPIResponse struct {
@@ -47,6 +48,7 @@ type organizationConfigAPIResponse struct {
 	MailTipsLargeAudienceThreshold        int64  `json:"MailTipsLargeAudienceThreshold"`
 	MessageRecallEnabled                  bool   `json:"MessageRecallEnabled"`
 	OAuth2ClientProfileEnabled            bool   `json:"OAuth2ClientProfileEnabled"`
+	DefaultAuthenticationPolicy           string `json:"DefaultAuthenticationPolicy"`
 }
 
 func NewOrganizationConfigResource() resource.Resource {
@@ -74,6 +76,7 @@ func (r *organizationConfigResource) Schema(_ context.Context, _ resource.Schema
 			"mail_tips_large_audience_threshold":         optionalInt64("Number of recipients above which the large-audience MailTip is shown."),
 			"message_recall_enabled":                     optionalBool("Allow senders to recall sent messages from recipients in the organization."),
 			"oauth2_client_profile_enabled":              optionalBool("Enable modern authentication (OAuth 2.0) for Exchange Online clients."),
+			"default_authentication_policy":              optionalString("Name of the authentication policy (`msexchangeonline_authentication_policy`) that applies to every user without a policy of their own. An empty string leaves the organization without a default policy."),
 		},
 	}
 }
@@ -182,6 +185,7 @@ func (r *organizationConfigResource) buildSetParams(plan organizationConfigModel
 	putInt64(p, "MailTipsLargeAudienceThreshold", plan.MailTipsLargeAudienceThreshold)
 	putBool(p, "MessageRecallEnabled", plan.MessageRecallEnabled)
 	putBool(p, "OAuth2ClientProfileEnabled", plan.OAuth2ClientProfileEnabled)
+	putString(p, "DefaultAuthenticationPolicy", plan.DefaultAuthenticationPolicy)
 	return p
 }
 
@@ -196,5 +200,6 @@ func organizationConfigFromAPI(a organizationConfigAPIResponse) organizationConf
 		MailTipsLargeAudienceThreshold:        types.Int64Value(a.MailTipsLargeAudienceThreshold),
 		MessageRecallEnabled:                  types.BoolValue(a.MessageRecallEnabled),
 		OAuth2ClientProfileEnabled:            types.BoolValue(a.OAuth2ClientProfileEnabled),
+		DefaultAuthenticationPolicy:           types.StringValue(a.DefaultAuthenticationPolicy),
 	}
 }

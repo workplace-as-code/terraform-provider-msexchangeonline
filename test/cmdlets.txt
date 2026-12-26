@@ -30,6 +30,7 @@ Get-AntiPhishPolicy
 Get-AntiPhishRule
 Get-ApplicationAccessPolicy
 Get-ArcConfig
+Get-AuthenticationPolicy
 Get-CASMailboxPlan
 Get-DkimSigningConfig
 Get-EOPProtectionPolicyRule
@@ -88,6 +89,7 @@ New-AddressList
 New-AntiPhishPolicy
 New-AntiPhishRule
 New-ApplicationAccessPolicy
+New-AuthenticationPolicy
 New-DkimSigningConfig
 New-EOPProtectionPolicyRule
 New-EmailAddressPolicy
@@ -133,6 +135,7 @@ Remove-AddressList
 Remove-AntiPhishPolicy
 Remove-AntiPhishRule
 Remove-ApplicationAccessPolicy
+Remove-AuthenticationPolicy
 Remove-EOPProtectionPolicyRule
 Remove-EmailAddressPolicy
 Remove-GlobalAddressList
@@ -181,6 +184,7 @@ Set-AntiPhishPolicy
 Set-AntiPhishRule
 Set-ApplicationAccessPolicy
 Set-ArcConfig
+Set-AuthenticationPolicy
 Set-CASMailboxPlan
 Set-DkimSigningConfig
 Set-EOPProtectionPolicyRule

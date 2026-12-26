@@ -188,6 +188,8 @@ CREATED=(
   "msexchangeonline_email_address_policy.test=TF-CI-AddressPolicy"
   "msexchangeonline_retention_policy.test=TF-CI-Retention"
   "msexchangeonline_retention_policy_tag.test=TF-CI-RetentionTag"
+  "msexchangeonline_authentication_policy.test=TF-CI-AuthPolicy"
+  "msexchangeonline_authentication_policy.default=TF-CI-AuthPolicy-Default"
   "msexchangeonline_sharing_policy.test=TF-CI-SharingPolicy"
   "msexchangeonline_organization_relationship.test=TF-CI-OrgRelationship"
   "msexchangeonline_activesync_device_access_rule.test=TF-CI-Device (DeviceModel)"
@@ -418,6 +420,16 @@ pass "Init OK"
 # ---------------------------------------------------------------------------
 step "Pre-cleanup: removing any orphaned test objects"
 reset_report_submission
+# An interrupted run can leave a test policy as the organization default: Exchange would then
+# keep it for every user without a policy of their own. Unset it before the policies are destroyed.
+terraform apply -auto-approve -no-color -var phase=update \
+  -target=msexchangeonline_organization_config.this > /dev/null || fail "Reading the organization configuration failed"
+if [[ "$(state_string msexchangeonline_organization_config.this default_authentication_policy)" == TF-CI-* ]]; then
+  terraform apply -auto-approve -no-color -var phase=update -var organization_default_authentication_policy= \
+    -target=msexchangeonline_organization_config.this | tail -1
+  pass "Test authentication policy removed as organization default"
+fi
+reset_state
 mapfile -t ORPHANS < <(import_orphans)
 if [[ ${#ORPHANS[@]} -gt 0 ]]; then
   info "${#ORPHANS[@]} orphaned object(s) found, destroying..."
@@ -573,6 +585,10 @@ fi
 mail_tips="$(state_value msexchangeonline_organization_config.this mail_tips_all_tips_enabled)"
 write_and_restore msexchangeonline_organization_config.this mail_tips_all_tips_enabled \
   organization_mail_tips_all_tips_enabled "$([[ "$mail_tips" == true ]] && echo false || echo true)" "$mail_tips"
+# The default policy must be back to its original value before the policy is destroyed.
+default_policy="$(state_string msexchangeonline_organization_config.this default_authentication_policy | sed 's/^null$//')"
+write_and_restore msexchangeonline_organization_config.this default_authentication_policy \
+  organization_default_authentication_policy TF-CI-AuthPolicy-Default "$default_policy"
 frequency="$(state_string msexchangeonline_quarantine_global_settings.this notification_frequency)"
 write_and_restore msexchangeonline_quarantine_global_settings.this notification_frequency \
   quarantine_notification_frequency "$([[ "$frequency" == 04:00:00 ]] && echo 1.00:00:00 || echo 04:00:00)" "$frequency"

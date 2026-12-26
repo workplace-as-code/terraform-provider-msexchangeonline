@@ -59,7 +59,7 @@ A role group that holds only the management roles that contain the cmdlets the p
 | **Journaling** | `*-JournalRule`, `Get-Recipient` |
 | **Organization Configuration** | `*-ApplicationAccessPolicy`, `*-ExternalInOutlook`, `*-OrganizationConfig`, `*-SmimeConfig` |
 | **Organization Transport Settings** | `*-IntraOrganizationConnector`, `*-TransportConfig` |
-| **Recipient Policies** | `*-MobileDeviceMailboxPolicy`, `*-OwaMailboxPolicy` |
+| **Recipient Policies** | `*-AuthenticationPolicy`, `*-MobileDeviceMailboxPolicy`, `*-OwaMailboxPolicy` |
 | **Remote and Accepted Domains** | `*-AcceptedDomain`, `*-InboundConnector`, `*-OnPremisesOrganization`, `*-OutboundConnector`, `*-RemoteDomain` |
 | **Transport Hygiene** | `*-ATPProtectionPolicyRule`, `*-AntiPhishPolicy`, `*-AntiPhishRule`, `*-ArcConfig`, `*-DkimSigningConfig`, `*-EOPProtectionPolicyRule`, `*-HostedConnectionFilterPolicy`, `*-HostedContentFilterPolicy`, `*-HostedContentFilterRule`, `*-HostedOutboundSpamFilterPolicy`, `*-HostedOutboundSpamFilterRule`, `*-MalwareFilterPolicy`, `*-MalwareFilterRule`, `*-QuarantinePolicy`, `*-ReportSubmissionPolicy`, `*-ReportSubmissionRule`, `*-SafeAttachmentPolicy`, `*-SafeAttachmentRule`, `*-SafeLinksPolicy`, `*-SafeLinksRule`, `*-TenantAllowBlockListItems`, `*-TenantAllowBlockListSpoofItems` |
 | **Transport Rules** | `*-OMEConfiguration`, `*-TransportRule` |

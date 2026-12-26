@@ -64,6 +64,16 @@ var objectSpecs = []objectSpec{
 		},
 	},
 	{
+		typeName: "authentication_policy",
+		noun:     "AuthenticationPolicy",
+		description: "Manages an authentication policy, which allows Basic authentication protocol by protocol for the users it " +
+			"applies to. A new policy blocks Basic authentication for every protocol",
+		notes: "A policy applies to the users it is assigned to (`Set-User`, not managed by the provider) and, as the " +
+			"organization's `default_authentication_policy`, to every other user. A policy that is the organization default " +
+			"cannot be destroyed: Exchange refuses. A change can take up to 30 minutes to apply.",
+		fields: authenticationPolicyFields(),
+	},
+	{
 		typeName:    "smime_config",
 		noun:        "SmimeConfig",
 		singleton:   true,
@@ -504,4 +514,31 @@ var objectSpecs = []objectSpec{
 				int64validator.Between(0, 730)),
 		},
 	},
+}
+
+// authenticationPolicyFields are the AllowBasicAuth* switches of
+// New-/Set-AuthenticationPolicy in Exchange Online. The Block* switches exist
+// on premises only, and AllowLegacyExchangeTokens applies to the whole
+// organization, not to a policy.
+func authenticationPolicyFields() []field {
+	protocols := []struct{ name, param, label string }{
+		{"active_sync", "ActiveSync", "Exchange ActiveSync"},
+		{"autodiscover", "Autodiscover", "Autodiscover"},
+		{"imap", "Imap", "IMAP"},
+		{"mapi", "Mapi", "MAPI over HTTP"},
+		{"offline_address_book", "OfflineAddressBook", "offline address book downloads"},
+		{"outlook_service", "OutlookService", "the Outlook service"},
+		{"pop", "Pop", "POP"},
+		{"powershell", "Powershell", "remote PowerShell"},
+		{"reporting_web_services", "ReportingWebServices", "reporting web services"},
+		{"rpc", "Rpc", "Outlook Anywhere (RPC over HTTP)"},
+		{"smtp", "Smtp", "authenticated SMTP submission"},
+		{"web_services", "WebServices", "Exchange Web Services"},
+	}
+	fields := make([]field, 0, len(protocols))
+	for _, p := range protocols {
+		fields = append(fields, boolAttr("allow_basic_auth_"+p.name, "AllowBasicAuth"+p.param,
+			"Allow Basic authentication for "+p.label+"."))
+	}
+	return fields
 }

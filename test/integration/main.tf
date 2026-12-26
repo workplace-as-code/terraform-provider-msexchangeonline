@@ -212,6 +212,12 @@ variable "mailbox_plan_retain_deleted_items_for_days" {
   default     = null
 }
 
+variable "organization_default_authentication_policy" {
+  description = "Set by test/run.sh to test a write to DefaultAuthenticationPolicy, then to restore it. null leaves it unmanaged."
+  type        = string
+  default     = null
+}
+
 variable "organization_mail_tips_all_tips_enabled" {
   description = "Set by test/run.sh to test a write to MailTipsAllTipsEnabled, then to restore it. null leaves it unmanaged."
   type        = bool
@@ -367,7 +373,8 @@ import {
 
 # No attribute is set: Terraform only records the current values.
 resource "msexchangeonline_organization_config" "this" {
-  mail_tips_all_tips_enabled = var.organization_mail_tips_all_tips_enabled
+  mail_tips_all_tips_enabled    = var.organization_mail_tips_all_tips_enabled
+  default_authentication_policy = var.organization_default_authentication_policy
 }
 
 import {
@@ -845,6 +852,30 @@ resource "msexchangeonline_email_address_policy" "test" {
   # Exchange only accepts a priority next to an existing one: 1 is the only
   # valid value when the tenant has no other custom policy.
   priority = 1
+}
+
+resource "msexchangeonline_authentication_policy" "test" {
+  name = "TF-CI-AuthPolicy"
+  # Not assigned to any user. A new policy blocks Basic authentication
+  # everywhere: the update phase allows it for every protocol.
+  allow_basic_auth_active_sync            = local.updated
+  allow_basic_auth_autodiscover           = local.updated
+  allow_basic_auth_imap                   = local.updated
+  allow_basic_auth_mapi                   = local.updated
+  allow_basic_auth_offline_address_book   = local.updated
+  allow_basic_auth_outlook_service        = local.updated
+  allow_basic_auth_pop                    = local.updated
+  allow_basic_auth_powershell             = local.updated
+  allow_basic_auth_reporting_web_services = local.updated
+  allow_basic_auth_rpc                    = local.updated
+  allow_basic_auth_smtp                   = local.updated
+  allow_basic_auth_web_services           = local.updated
+}
+
+# Used as the organization default by run.sh: it has no allow_* attribute, so it blocks
+# Basic authentication everywhere while it is the default.
+resource "msexchangeonline_authentication_policy" "default" {
+  name = "TF-CI-AuthPolicy-Default"
 }
 
 resource "msexchangeonline_retention_policy_tag" "test" {
