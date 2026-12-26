@@ -348,3 +348,15 @@ data "msexchangeonline_authentication_policy" "test" {
     }
   }
 }
+
+data "msexchangeonline_message_classification" "test" {
+  name       = msexchangeonline_message_classification.test.name
+  depends_on = [msexchangeonline_message_classification.test]
+
+  lifecycle {
+    postcondition {
+      condition     = self.id == msexchangeonline_message_classification.test.id
+      error_message = "The data source read another object than the test one."
+    }
+  }
+}

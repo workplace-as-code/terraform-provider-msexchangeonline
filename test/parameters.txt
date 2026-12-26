@@ -51,6 +51,12 @@ New-JournalRule Scope
 New-ManagementScope Exclusive
 New-ManagementScope RecipientRestrictionFilter
 New-ManagementScope RecipientRoot
+New-MessageClassification DisplayName
+New-MessageClassification DisplayPrecedence
+New-MessageClassification PermissionMenuVisible
+New-MessageClassification RecipientDescription
+New-MessageClassification RetainClassificationEnabled
+New-MessageClassification SenderDescription
 New-OMEConfiguration BackgroundColor
 New-OMEConfiguration DisclaimerText
 New-OMEConfiguration EmailText
@@ -172,6 +178,12 @@ Set-MailboxPlan RetainDeletedItemsFor
 Set-MailboxPlan RetentionPolicy
 Set-ManagementScope RecipientRestrictionFilter
 Set-ManagementScope RecipientRoot
+Set-MessageClassification DisplayName
+Set-MessageClassification DisplayPrecedence
+Set-MessageClassification PermissionMenuVisible
+Set-MessageClassification RecipientDescription
+Set-MessageClassification RetainClassificationEnabled
+Set-MessageClassification SenderDescription
 Set-OMEConfiguration BackgroundColor
 Set-OMEConfiguration DisclaimerText
 Set-OMEConfiguration EmailText

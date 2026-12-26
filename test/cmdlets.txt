@@ -54,6 +54,7 @@ Get-ManagementRole
 Get-ManagementRoleAssignment
 Get-ManagementRoleEntry
 Get-ManagementScope
+Get-MessageClassification
 Get-MobileDeviceMailboxPolicy
 Get-OMEConfiguration
 Get-OfflineAddressBook
@@ -105,6 +106,7 @@ New-MalwareFilterRule
 New-ManagementRole
 New-ManagementRoleAssignment
 New-ManagementScope
+New-MessageClassification
 New-MobileDeviceMailboxPolicy
 New-OMEConfiguration
 New-OfflineAddressBook
@@ -151,6 +153,7 @@ Remove-ManagementRole
 Remove-ManagementRoleAssignment
 Remove-ManagementRoleEntry
 Remove-ManagementScope
+Remove-MessageClassification
 Remove-MobileDeviceMailboxPolicy
 Remove-OMEConfiguration
 Remove-OfflineAddressBook
@@ -205,6 +208,7 @@ Set-MalwareFilterRule
 Set-ManagementRoleAssignment
 Set-ManagementRoleEntry
 Set-ManagementScope
+Set-MessageClassification
 Set-MobileDeviceMailboxPolicy
 Set-OMEConfiguration
 Set-OfflineAddressBook

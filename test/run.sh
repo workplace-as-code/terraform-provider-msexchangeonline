@@ -188,6 +188,7 @@ CREATED=(
   "msexchangeonline_email_address_policy.test=TF-CI-AddressPolicy"
   "msexchangeonline_retention_policy.test=TF-CI-Retention"
   "msexchangeonline_retention_policy_tag.test=TF-CI-RetentionTag"
+  "msexchangeonline_message_classification.test=TF-CI-Classification"
   "msexchangeonline_authentication_policy.test=TF-CI-AuthPolicy"
   "msexchangeonline_authentication_policy.default=TF-CI-AuthPolicy-Default"
   "msexchangeonline_sharing_policy.test=TF-CI-SharingPolicy"

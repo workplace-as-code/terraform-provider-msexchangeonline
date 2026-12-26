@@ -62,7 +62,7 @@ A role group that holds only the management roles that contain the cmdlets the p
 | **Recipient Policies** | `*-AuthenticationPolicy`, `*-MobileDeviceMailboxPolicy`, `*-OwaMailboxPolicy` |
 | **Remote and Accepted Domains** | `*-AcceptedDomain`, `*-InboundConnector`, `*-OnPremisesOrganization`, `*-OutboundConnector`, `*-RemoteDomain` |
 | **Transport Hygiene** | `*-ATPProtectionPolicyRule`, `*-AntiPhishPolicy`, `*-AntiPhishRule`, `*-ArcConfig`, `*-DkimSigningConfig`, `*-EOPProtectionPolicyRule`, `*-HostedConnectionFilterPolicy`, `*-HostedContentFilterPolicy`, `*-HostedContentFilterRule`, `*-HostedOutboundSpamFilterPolicy`, `*-HostedOutboundSpamFilterRule`, `*-MalwareFilterPolicy`, `*-MalwareFilterRule`, `*-QuarantinePolicy`, `*-ReportSubmissionPolicy`, `*-ReportSubmissionRule`, `*-SafeAttachmentPolicy`, `*-SafeAttachmentRule`, `*-SafeLinksPolicy`, `*-SafeLinksRule`, `*-TenantAllowBlockListItems`, `*-TenantAllowBlockListSpoofItems` |
-| **Transport Rules** | `*-OMEConfiguration`, `*-TransportRule` |
+| **Transport Rules** | `*-MessageClassification`, `*-OMEConfiguration`, `*-TransportRule` |
 
 When a built-in role grants much more than the provider needs, create a custom role from it that keeps only the provider's cmdlets:
 

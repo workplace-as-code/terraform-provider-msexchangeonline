@@ -878,6 +878,16 @@ resource "msexchangeonline_authentication_policy" "default" {
   name = "TF-CI-AuthPolicy-Default"
 }
 
+resource "msexchangeonline_message_classification" "test" {
+  name                          = "TF-CI-Classification"
+  display_name                  = local.updated ? "TF-CI Classification updated" : "TF-CI Classification"
+  sender_description            = local.updated ? "Updated text for senders" : "Text for senders"
+  recipient_description         = local.updated ? "Updated text for recipients" : "Text for recipients"
+  display_precedence            = local.updated ? "High" : "Low"
+  permission_menu_visible       = !local.updated
+  retain_classification_enabled = !local.updated
+}
+
 resource "msexchangeonline_retention_policy_tag" "test" {
   name                    = "TF-CI-RetentionTag"
   type                    = "Personal"

@@ -74,6 +74,29 @@ var objectSpecs = []objectSpec{
 		fields: authenticationPolicyFields(),
 	},
 	{
+		typeName: "message_classification",
+		noun:     "MessageClassification",
+		description: "Manages a message classification, a label that users apply in Outlook and that transport rules can " +
+			"match or apply",
+		notes: "`display_name` and `sender_description` are required to create a classification. Only the default " +
+			"version, used for every locale, is managed. Outlook shows the classification once the classification " +
+			"file exported from Exchange is deployed to the clients.",
+		fields: []field{
+			stringAttr("display_name", "DisplayName", "Title shown in Outlook (256 characters at most)."),
+			stringAttr("sender_description", "SenderDescription",
+				"Text shown to the sender who selects the classification (1024 characters at most)."),
+			stringAttr("recipient_description", "RecipientDescription",
+				"Text shown to the recipients of a message that carries the classification (1024 characters at most)."),
+			enumAttr("display_precedence", "DisplayPrecedence",
+				"Precedence among the classifications of a message. Default `Medium`.",
+				"Highest", "Higher", "High", "MediumHigh", "Medium", "MediumLow", "Low", "Lower", "Lowest"),
+			boolAttr("permission_menu_visible", "PermissionMenuVisible",
+				"Whether users can assign the classification to a message before sending it. Default `true`."),
+			boolAttr("retain_classification_enabled", "RetainClassificationEnabled",
+				"Whether the classification stays on the message when it is forwarded or replied to. Default `true`."),
+		},
+	},
+	{
 		typeName:    "smime_config",
 		noun:        "SmimeConfig",
 		singleton:   true,

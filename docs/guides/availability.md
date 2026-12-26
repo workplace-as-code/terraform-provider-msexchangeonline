@@ -16,6 +16,7 @@ See the [Authentication guide](https://registry.terraform.io/providers/workplace
 | Resource | Notes |
 |---|---|
 | [`msexchangeonline_transport_rule`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/transport_rule) | Mail flow rules |
+| [`msexchangeonline_message_classification`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/message_classification) | Default version only, no localized versions |
 | [`msexchangeonline_remote_domain`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/remote_domain) | Auto-reply, auto-forward and formatting per external domain |
 | [`msexchangeonline_accepted_domain`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/accepted_domain) | Adopts a domain added in the Microsoft 365 admin center; destroying only removes it from state |
 | [`msexchangeonline_inbound_connector`](https://registry.terraform.io/providers/workplace-as-code/msexchangeonline/latest/docs/resources/inbound_connector) |  |

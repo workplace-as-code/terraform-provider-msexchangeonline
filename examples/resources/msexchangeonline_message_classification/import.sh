@@ -1,0 +1,1 @@
+terraform import msexchangeonline_message_classification.example "Confidential"
