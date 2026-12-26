@@ -2,12 +2,12 @@
 page_title: "msexchangeonline_authentication_policy (Resource) - msexchangeonline"
 subcategory: "Organization"
 description: |-
-  Manages an authentication policy, which allows Basic authentication protocol by protocol for the users it applies to. A new policy blocks Basic authentication for every protocol (New-AuthenticationPolicy). Attributes left out of the configuration take the Exchange default when the object is created and are not managed afterwards. A policy applies to the users it is assigned to (Set-User, not managed by the provider) and, as the organization's default_authentication_policy, to every other user. A policy that is the organization default cannot be destroyed: Exchange refuses. A change can take up to 30 minutes to apply.
+  Manages an authentication policy, which allows Basic authentication protocol by protocol for the users it applies to. A new policy blocks Basic authentication for every protocol (New-AuthenticationPolicy). Attributes left out of the configuration take the Exchange default when the object is created and are not managed afterwards. A policy applies to the users it is assigned to (Set-User, not managed by the provider) and, as the organization's default_authentication_policy, to every other user. Destroying the policy that is the organization default leaves the organization without one (default_authentication_policy then reads as unset). A change can take up to 30 minutes to apply.
 ---
 
 # msexchangeonline_authentication_policy (Resource)
 
-Manages an authentication policy, which allows Basic authentication protocol by protocol for the users it applies to. A new policy blocks Basic authentication for every protocol (`New-AuthenticationPolicy`). Attributes left out of the configuration take the Exchange default when the object is created and are not managed afterwards. A policy applies to the users it is assigned to (`Set-User`, not managed by the provider) and, as the organization's `default_authentication_policy`, to every other user. A policy that is the organization default cannot be destroyed: Exchange refuses. A change can take up to 30 minutes to apply.
+Manages an authentication policy, which allows Basic authentication protocol by protocol for the users it applies to. A new policy blocks Basic authentication for every protocol (`New-AuthenticationPolicy`). Attributes left out of the configuration take the Exchange default when the object is created and are not managed afterwards. A policy applies to the users it is assigned to (`Set-User`, not managed by the provider) and, as the organization's `default_authentication_policy`, to every other user. Destroying the policy that is the organization default leaves the organization without one (`default_authentication_policy` then reads as unset). A change can take up to 30 minutes to apply.
 
 ## Example Usage
 

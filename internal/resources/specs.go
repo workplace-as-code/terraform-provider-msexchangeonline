@@ -69,8 +69,8 @@ var objectSpecs = []objectSpec{
 		description: "Manages an authentication policy, which allows Basic authentication protocol by protocol for the users it " +
 			"applies to. A new policy blocks Basic authentication for every protocol",
 		notes: "A policy applies to the users it is assigned to (`Set-User`, not managed by the provider) and, as the " +
-			"organization's `default_authentication_policy`, to every other user. A policy that is the organization default " +
-			"cannot be destroyed: Exchange refuses. A change can take up to 30 minutes to apply.",
+			"organization's `default_authentication_policy`, to every other user. Destroying the policy that is the " +
+			"organization default leaves the organization without one (`default_authentication_policy` then reads as unset). A change can take up to 30 minutes to apply.",
 		fields: authenticationPolicyFields(),
 	},
 	{
